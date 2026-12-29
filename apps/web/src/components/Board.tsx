@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -29,6 +30,8 @@ interface Props {
   selected: number | null;
   destinations: readonly (number | 'off')[];
   travel: Travel | null;
+  /** The point where a checker has just been pinned. */
+  burst?: number | null;
   onSelect: (point: number | null) => void;
   onMove: (to: number | 'off', dragged: boolean) => void;
 }
@@ -45,8 +48,10 @@ interface Drag {
 const DRAG_THRESHOLD = 8;
 const ALL_POINTS = Array.from({ length: 24 }, (_, i) => i + 1);
 
-export function Board({ board, viewer, mover, sources, selected, destinations, travel, onSelect, onMove }: Props) {
+export function Board({ board, viewer, mover, sources, selected, destinations, travel, burst, onSelect, onMove }: Props) {
   const { t, n } = useI18n();
+  // Two boards can be on the page at once, so each names its own patterns.
+  const id = useId();
   const holder = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -178,18 +183,18 @@ export function Board({ board, viewer, mover, sources, selected, destinations, t
           onPointerCancel={() => setDrag(null)}
         >
           <defs>
-            <InlayPattern size={frameX} />
-            <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+            <InlayPattern id={`${id}-inlay`} size={frameX} />
+            <linearGradient id={`${id}-field`} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="var(--field-light)" />
               <stop offset="1" stopColor="var(--field-dark)" />
             </linearGradient>
           </defs>
           <rect width={width} height={height} rx={8} fill="var(--walnut)" />
-          <rect y={frameY} width={frameX} height={innerHeight} fill="url(#inlay)" />
-          <rect x={width - frameX} y={frameY} width={frameX} height={innerHeight} fill="url(#inlay)" />
+          <rect y={frameY} width={frameX} height={innerHeight} fill={`url(#${id}-inlay)`} />
+          <rect x={width - frameX} y={frameY} width={frameX} height={innerHeight} fill={`url(#${id}-inlay)`} />
           {[innerLeft, innerLeft + halfWidth + hinge].map((left) => (
             <g key={left}>
-              <rect x={left} y={frameY} width={halfWidth} height={innerHeight} fill="url(#field)" />
+              <rect x={left} y={frameY} width={halfWidth} height={innerHeight} fill={`url(#${id}-field)`} />
               {medallion > 14 && <Medallion x={left + halfWidth / 2} y={height / 2} r={medallion} />}
             </g>
           ))}
@@ -258,6 +263,7 @@ export function Board({ board, viewer, mover, sources, selected, destinations, t
               );
             })}
             {onTop}
+            {burst && <circle key={`burst-${burst}`} cx={layout.pinnedChecker(burst).x} cy={layout.pinnedChecker(burst).y} r={radius} className="pin-burst" />}
             {dragging && <Checker player={mover} x={dragging.x} y={dragging.y} r={radius * 1.15} className="held" />}
           </g>
         </svg>

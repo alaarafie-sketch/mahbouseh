@@ -181,7 +181,7 @@ function SeatedRoom(props: Props & { seat: SavedSeat; name: string | undefined; 
   if (!i18n) return <Lobby {...props} view={view} connected={connected} />;
   return (
     <I18nContext value={i18n}>
-      <GameScreen table={table} computerLevel={null} flipBoard={false} onFlipBoard={() => {}} onSwitchLanguage={onSwitchLanguage} />
+      <GameScreen table={table} computerLevel={null} onSwitchLanguage={onSwitchLanguage} />
     </I18nContext>
   );
 }

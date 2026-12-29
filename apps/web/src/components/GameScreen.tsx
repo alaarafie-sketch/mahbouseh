@@ -4,10 +4,14 @@ import { type Match, type Player, initialBoard, legalMoves, mustPass, opponentOf
 import { useI18n } from '../i18n/context.js';
 import { rollName } from '../i18n/roll-names.js';
 import { destinationsFrom } from '../lib/destinations.js';
+import { announce, happeningBetween } from '../lib/events.js';
+import { useSettings } from '../lib/settings.js';
 import { type Table, latestTravel } from '../lib/table.js';
 import { useComputer } from '../lib/use-local-table.js';
 import { Board, type Travel } from './Board.js';
+import { CAN_VIBRATE } from '../platform/vibration.js';
 import { DieFace, TurnDice } from './Dice.js';
+import { HowToPlay } from './HowToPlay.js';
 import { PlayerBar } from './PlayerBar.js';
 import { RulesSummary } from './RulesSummary.js';
 import { Sheet } from './Sheet.js';
@@ -16,21 +20,22 @@ interface Props {
   table: Table;
   /** null unless playing the computer. */
   computerLevel: Level | null;
-  flipBoard: boolean;
-  onFlipBoard: (value: boolean) => void;
   onSwitchLanguage: () => void;
 }
 
-type Panel = 'menu' | 'resign' | 'leave' | null;
+type Panel = 'menu' | 'help' | 'resign' | 'leave' | null;
 
 const PASS_DELAY = 2400;
 /** Online, the other device passes for a player whose own device has gone quiet. */
 const PASS_FOR_OPPONENT_DELAY = 4500;
 const RESULT_DELAY = 900;
+/** Seconds a checker travels before it lands, as in styles.css. */
+const LANDING = 0.26;
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
-  const { table, flipBoard, computerLevel } = props;
+  const { table, computerLevel } = props;
+  const { preferences, prefer } = useSettings();
   const { match, seat, online } = table;
   const { t, n } = useI18n();
   const { game } = match;
@@ -43,18 +48,38 @@ export function GameScreen(props: Props) {
   const player = game?.player ?? 'white';
   const outcome = game?.outcome ?? null;
   const opponentTurn = seat !== null && game !== null && !outcome && player !== seat;
-  const viewer = seat ?? (flipBoard ? player : 'white');
+  const viewer = seat ?? (preferences.flipBoard ? player : 'white');
   const passing = game !== null && mustPass(game);
   const resigning = seat ?? player;
   const canAct = table.ready && !opponentTurn;
 
   // Show moves made by the computer or an online opponent travelling to where they landed.
+  const [burst, setBurst] = useState<number | null>(null);
   const [shown, setShown] = useState(match);
   if (shown !== match) {
     setShown(match);
+    const happening = happeningBetween(shown, match, seat);
+    if (happening) setBurst(happening.pinnedAt);
     const latest = opponentTurn || outcome ? latestTravel(shown, match) : null;
     if (latest && latest.player !== seat && seat !== null) setTravel({ id: -match.gameNumber * 1000 - latest.id, ...latest.path });
   }
+
+  // Sound and vibration for whatever just changed, whoever did it.
+  const heard = useRef(match);
+  useEffect(() => {
+    const happening = happeningBetween(heard.current, match, seat);
+    heard.current = match;
+    if (happening) announce(happening, preferences, travel ? LANDING : 0);
+    // Only a new match state makes a sound, not a changed setting.
+  }, [match]);
+
+  // Online, the first dice of a match are rolled one at a time, before there is a game.
+  const openingDice = game || !online ? 0 : Number(online.opening.white !== null) + Number(online.opening.black !== null);
+  const openingHeard = useRef(openingDice);
+  useEffect(() => {
+    if (openingDice > openingHeard.current) announce({ sound: 'dice', pinnedAt: null }, preferences, 0);
+    openingHeard.current = openingDice;
+  }, [openingDice]);
 
   const sources = useMemo(
     () => (game && canAct ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
@@ -213,6 +238,7 @@ export function GameScreen(props: Props) {
           selected={selected}
           destinations={targets}
           travel={travel}
+          burst={burst}
           onSelect={setPicked}
           onMove={moveTo}
         />
@@ -224,10 +250,23 @@ export function GameScreen(props: Props) {
         <Sheet title={t.menu} onClose={() => setPanel(null)}>
           {seat === null && (
             <label className="switch">
-              <input type="checkbox" checked={flipBoard} onChange={(event) => props.onFlipBoard(event.target.checked)} />
+              <input type="checkbox" checked={preferences.flipBoard} onChange={(event) => prefer({ flipBoard: event.target.checked })} />
               <span>{t.flipBoard}</span>
             </label>
           )}
+          <label className="switch">
+            <input type="checkbox" name="sound" checked={preferences.sound} onChange={(event) => prefer({ sound: event.target.checked })} />
+            <span>{t.sound}</span>
+          </label>
+          {CAN_VIBRATE && (
+            <label className="switch">
+              <input type="checkbox" name="vibration" checked={preferences.vibration} onChange={(event) => prefer({ vibration: event.target.checked })} />
+              <span>{t.vibration}</span>
+            </label>
+          )}
+          <button type="button" className="secondary wide" onClick={() => setPanel('help')}>
+            {t.howToPlay}
+          </button>
           <button type="button" className="secondary wide" onClick={props.onSwitchLanguage}>
             {t.otherLanguage}
           </button>
@@ -245,6 +284,7 @@ export function GameScreen(props: Props) {
           </button>
         </Sheet>
       )}
+      {panel === 'help' && <HowToPlay onClose={() => setPanel(null)} />}
       {panel === 'resign' && (
         <Sheet title={t.resign} onClose={() => setPanel(null)}>
           <p>{t.resignConfirm(resigning)}</p>

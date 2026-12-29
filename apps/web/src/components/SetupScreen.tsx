@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/context.js';
 import type { SetupMode } from '../lib/saved.js';
 import { ONLINE_AVAILABLE } from '../platform/server.js';
 import { Frame } from './Frame.js';
+import { InstallHint } from './InstallHint.js';
 import { OnlineSetup } from './OnlineSetup.js';
 
 const MODES: readonly SetupMode[] = ONLINE_AVAILABLE ? ['computer', 'online', 'two-players'] : ['computer', 'two-players'];
@@ -79,6 +80,7 @@ export function SetupScreen(props: Props) {
           value={rules.motherPinnedWhileAtRisk}
           onChange={(motherPinnedWhileAtRisk) => onRules({ ...rules, motherPinnedWhileAtRisk })}
         />
+        <InstallHint />
     </Frame>
   );
 }

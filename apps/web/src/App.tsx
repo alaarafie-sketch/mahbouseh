@@ -5,6 +5,7 @@ import { RoomScreen } from './components/RoomScreen.js';
 import { SetupScreen } from './components/SetupScreen.js';
 import { I18nContext, makeI18n } from './i18n/context.js';
 import { type Session, loadPreferences, loadSession, savePreferences, saveSession } from './lib/saved.js';
+import { SettingsContext } from './lib/settings.js';
 import { useLocalTable } from './lib/use-local-table.js';
 import { roomInAddress, showRoomInAddress } from './platform/address.js';
 import { ONLINE_AVAILABLE } from './platform/server.js';
@@ -16,7 +17,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   /** The room in the address, so a refresh returns to it. */
   const [room, setRoom] = useState(() => (ONLINE_AVAILABLE ? roomInAddress() : null));
-  const { language, flipBoard, mode, level, nickname } = preferences;
+  const { language, mode, level, nickname } = preferences;
   const againstComputer = room === null && playing && session?.mode === 'computer';
   const i18n = useMemo(() => makeI18n(language, againstComputer ? 'computer' : 'here'), [language, againstComputer]);
 
@@ -28,7 +29,8 @@ export function App() {
     document.title = i18n.t.title;
   }, [language, i18n]);
 
-  const prefer = (change: Partial<typeof preferences>) => setPreferences((p) => ({ ...p, ...change }));
+  const prefer = useCallback((change: Partial<typeof preferences>) => setPreferences((p) => ({ ...p, ...change })), []);
+  const settings = useMemo(() => ({ preferences, prefer }), [preferences, prefer]);
   const switchLanguage = () => prefer({ language: language === 'ar' ? 'en' : 'ar' });
   const openRoom = useCallback((code: string | null) => {
     showRoomInAddress(code);
@@ -60,8 +62,6 @@ export function App() {
           session={session}
           onChange={changeMatch}
           onLeave={leaveMatch}
-          flipBoard={flipBoard}
-          onFlipBoard={(value) => prefer({ flipBoard: value })}
           onSwitchLanguage={switchLanguage}
         />
       );
@@ -87,15 +87,17 @@ export function App() {
     );
   };
 
-  return <I18nContext value={i18n}>{screen()}</I18nContext>;
+  return (
+    <SettingsContext value={settings}>
+      <I18nContext value={i18n}>{screen()}</I18nContext>
+    </SettingsContext>
+  );
 }
 
 interface LocalGameProps {
   session: Session;
   onChange: (match: Match) => void;
   onLeave: () => void;
-  flipBoard: boolean;
-  onFlipBoard: (value: boolean) => void;
   onSwitchLanguage: () => void;
 }
 

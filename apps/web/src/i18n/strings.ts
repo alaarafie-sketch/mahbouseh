@@ -92,6 +92,13 @@ export interface Strings {
   home: string;
   leaveRoom: string;
   leaveRoomHelp: string;
+  sound: string;
+  vibration: string;
+  howToPlay: string;
+  installTitle: string;
+  installHelp: string;
+  install: string;
+  installFromShareMenu: string;
 }
 
 /** Keeps a name or code in its own reading direction inside a sentence of the other language. */
@@ -190,12 +197,19 @@ const en: Strings = {
   home: 'Back to the start',
   leaveRoom: 'Leave the room',
   leaveRoomHelp: 'Your place is kept for 24 hours. You can return from the first screen.',
+  sound: 'Sound',
+  vibration: 'Vibration',
+  howToPlay: 'How to play',
+  installTitle: 'Keep it on your phone',
+  installHelp: 'Opens like an app, and you can play the computer without internet.',
+  install: 'Install',
+  installFromShareMenu: 'Open your browser’s Share menu and choose “Add to Home Screen”. It opens like an app, and you can play the computer without internet.',
 };
 
 const ar: Strings = {
   title: 'محبوسة',
   opponent: 'العب ضد',
-  mode: { computer: 'الكمبيوتر', online: 'صديق عبر الإنترنت', 'two-players': 'صديق على هذا الهاتف' },
+  mode: { computer: 'الكمبيوتر', online: 'صديق عبر الإنترنت', 'two-players': 'صديق بجانبك' },
   level: 'المستوى',
   levels: { easy: 'سهل', medium: 'متوسط', hard: 'صعب' },
   opponentTurn: 'دور صديقك',
@@ -285,6 +299,13 @@ const ar: Strings = {
   home: 'العودة إلى البداية',
   leaveRoom: 'اترك الغرفة',
   leaveRoomHelp: 'مكانك محفوظ ٢٤ ساعة، ويمكنك العودة من الشاشة الأولى.',
+  sound: 'الصوت',
+  vibration: 'الاهتزاز',
+  howToPlay: 'طريقة اللعب',
+  installTitle: 'احتفظ بها على هاتفك',
+  installHelp: 'تُفتح مثل أي تطبيق، ويمكنك اللعب ضد الكمبيوتر دون إنترنت.',
+  install: 'تثبيت',
+  installFromShareMenu: 'افتح قائمة المشاركة في المتصفح واختر «إضافة إلى الشاشة الرئيسية». تُفتح بعدها مثل أي تطبيق، ويمكنك اللعب ضد الكمبيوتر دون إنترنت.',
 };
 
 export const STRINGS: Record<Language, Strings> = { ar, en };

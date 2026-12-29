@@ -27,6 +27,8 @@ export interface Preferences {
   level: Level;
   /** The name shown to online opponents. */
   nickname: string;
+  sound: boolean;
+  vibration: boolean;
 }
 
 const SESSION = 'session-v2';
@@ -69,6 +71,8 @@ export function loadPreferences(): Preferences {
     mode: saved.mode === 'online' && ONLINE_AVAILABLE ? 'online' : readMode(saved.mode),
     level: readLevel(saved.level),
     nickname: readName(saved.nickname) ?? '',
+    sound: saved.sound !== false,
+    vibration: saved.vibration !== false,
   };
 }
 export const savePreferences = (preferences: Preferences): void => save(PREFERENCES, preferences);

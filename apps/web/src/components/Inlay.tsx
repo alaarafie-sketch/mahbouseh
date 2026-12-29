@@ -134,10 +134,10 @@ const STRIPS: readonly ReactNode[] = [
   </>,
 ];
 
-/** A repeating strip of small ornaments for frames. Use with fill="url(#inlay)". */
-export function InlayPattern({ size }: { size: number }) {
+/** A repeating strip of small ornaments for frames. Use with fill="url(#id)". */
+export function InlayPattern({ id, size }: { id: string; size: number }) {
   return (
-    <pattern id="inlay" width={size} height={size} patternUnits="userSpaceOnUse" viewBox="0 0 24 24">
+    <pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse" viewBox="0 0 24 24">
       <rect width={24} height={24} fill="var(--walnut)" />
       {STRIPS[useContext(LookContext)]}
     </pattern>

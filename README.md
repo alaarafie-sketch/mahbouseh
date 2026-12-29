@@ -4,8 +4,8 @@
 (also at https://mahbouseh.alaa-rafie.workers.dev/)
 
 The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1), a
-playable board for two people on one device (stage 2), the computer opponent (stage 3) and online
-rooms (stage 4). Online play needs the rooms server on Cloudflare, see [Online rooms](#online-rooms).
+playable board for two people on one device (stage 2), the computer opponent (stage 3), online rooms
+(stage 4), and sounds, a how-to-play page and installing on a phone (stage 5). Online play needs the rooms server on Cloudflare, see [Online rooms](#online-rooms).
 
 Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
 
@@ -78,15 +78,27 @@ connect this repository with build command `npm run build` and deploy command `n
 The copy on GitHub Pages uses the same rooms, at the address given by `VITE_SERVER` in
 `.github/workflows/publish.yml`. Setting it to `"off"` hides online play there.
 
+## On a phone, and without internet
+
+The site can be installed: Android offers a button on the first screen, and on an iPhone it is
+Share, then "Add to Home Screen". After one visit it opens and plays the computer without internet.
+
+- `apps/web/offline-copy.ts` lists every file of the site at build time, and
+  `src/service-worker.js` keeps a copy of them on the device.
+- A new version is picked up the next time the page is opened. It never changes files under an open game.
+- The icons in `apps/web/public` are the medallion from the board.
+- Sounds are generated in `platform/sound.ts`. There are no sound files.
+
 ## Layout
 
 ```
 apps/web/src
   components/            screens, board, checkers, dice
   i18n/strings.ts        all wording, Arabic and English
+  i18n/help.ts           the words of the how-to-play page
   i18n/roll-names.ts     traditional roll names, to be checked
   lib/                   board layout, where a checker can go, saving, the connection to a room
-  platform/              dice, storage, sharing and the server's address, kept separate for a future native app
+  platform/              dice, storage, sharing, sound, vibration, installing and the server's address, kept separate for a future native app
 apps/server/src
   index.ts           web addresses: make a room, look at one, connect to one
   room-object.ts     one room: connections, storage, dice, deletion after 24 hours

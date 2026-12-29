@@ -64,7 +64,8 @@ button:disabled { cursor: default; opacity: 0.42; }
 .setup { min-height: 100%; display: flex; flex-direction: column; }
 .setup-art { position: relative; height: clamp(150px, 27vh, 280px); }
 .setup-art svg { width: 100%; height: 100%; display: block; }
-.language { position: absolute; top: calc(38px + env(safe-area-inset-top, 0px)); inset-inline-end: max(14px, env(safe-area-inset-right, 0px)); background: var(--tile); min-height: 44px; }
+.setup-buttons { position: absolute; top: calc(38px + env(safe-area-inset-top, 0px)); inset-inline: max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; }
+.setup-buttons button { background: var(--tile); min-height: 44px; }
 .setup-body { width: 100%; max-width: 520px; margin-inline: auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
 .setup h1 { font-size: 46px; }
 .setup h2 { font-size: 22px; margin-top: 4px; }
@@ -72,7 +73,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 .choice legend { padding: 0; margin-bottom: 8px; }
 .choice p { color: var(--quiet); font-size: 14px; margin-top: 6px; }
 .choice-options { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--tile-deep); }
-.choice label { flex: 1; position: relative; }
+.choice label { flex: 1; position: relative; display: grid; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choice span { display: grid; place-items: center; min-height: 44px; padding: 4px 8px; border-radius: 9px; text-align: center; color: var(--quiet); }
 .choice input:checked + span { background: var(--turquoise); color: #04211f; font-weight: 600; }
@@ -195,6 +196,31 @@ button:disabled { cursor: default; opacity: 0.42; }
 .final-score div { display: grid; padding: 8px; border-radius: 10px; background: var(--tile); }
 .final-score b { font-size: 36px; font-weight: 600; line-height: 1.25; }
 
+/* How to play */
+.help { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--tile); color: var(--ink); overflow-y: auto; }
+.help-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--tile-low); }
+.help-top h1 { font-size: 26px; }
+.help-body { max-width: 560px; margin-inline: auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 34px; line-height: 1.6; }
+.help section { display: grid; gap: 12px; }
+.help h2 { font-size: 25px; }
+.help ul, .help ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; }
+.help li::marker { color: var(--brass); font-weight: 600; }
+.help figure { margin: 0; }
+.help-board { position: relative; width: min(100%, 300px); aspect-ratio: 100 / 136; margin-inline: auto; display: grid; pointer-events: none; }
+.help-way { position: absolute; inset: 0; width: 100%; height: 100%; }
+.way { fill: none; stroke: var(--turquoise); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.help-way .way { stroke-width: 2.2; }
+.help-dice { display: flex; gap: 8px; justify-self: start; }
+.help-dice .die, .help-off .die { width: 42px; flex: none; }
+.diagram { display: block; width: 100%; max-width: 420px; }
+.help-captions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 420px; padding: 6px 1.5% 0; text-align: center; font-size: 13px; line-height: 1.3; color: var(--quiet); }
+.help-pair { display: grid; grid-template-columns: 84px 1fr; gap: 16px; align-items: start; }
+.help-pair > div { display: grid; gap: 8px; }
+.help-off { display: flex; align-items: center; gap: 12px; }
+.tick { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.cross { fill: none; stroke: var(--pomegranate); stroke-width: 5; stroke-linecap: round; }
+.pin-burst { fill: none; stroke: var(--pomegranate); stroke-width: 5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: burst 0.55s 0.24s ease-out; }
+
 /* Phone on its side, and wider screens: the board on one side, everything else beside it. */
 @media (min-aspect-ratio: 1/1) {
   .game {
@@ -229,6 +255,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 }
 
 @keyframes travel { from { transform: translate(var(--dx), var(--dy)); } }
+@keyframes burst { from { opacity: 0.95; transform: scale(0.7); } to { opacity: 0; transform: scale(2.3); } }
 @keyframes settle { from { opacity: 0.15; } }
 @keyframes tumble { from { transform: translateY(-14px) rotate(-200deg) scale(0.6); opacity: 0; } }
 @keyframes beckon { from { opacity: 0.55; } }
