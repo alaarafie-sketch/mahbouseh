@@ -36,6 +36,11 @@ Answers given on points the spec left open. These add to SPEC.md section 2.
 6. After a draw, whoever started the drawn game starts again.
 7. A rematch is a new match, so the players roll again to see who starts.
 8. A pinned checker inside your own home counts as being home when bearing off the others.
+9. Players see the board as if sitting opposite each other. White starts at the top right and moves
+   counterclockwise to a home at the bottom right. Black starts at the top left and moves clockwise to
+   a home at the bottom left. This replaces "home in the same screen position" in SPEC.md section 5.
+10. A player chooses White, Black or Random against the computer. Online, whoever creates the room
+    chooses and the friend gets the other colour. Colours stay the same in a rematch.
 
 ## The computer opponent
 

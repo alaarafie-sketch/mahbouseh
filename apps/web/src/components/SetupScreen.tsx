@@ -1,8 +1,10 @@
 import { LEVELS, type Level } from '@mahbouseh/ai';
 import { type HouseRules, HOUSE_RULE_OPTIONS } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
-import type { SetupMode } from '../lib/saved.js';
+import type { ColorChoice as Color, SetupMode } from '../lib/saved.js';
 import { ONLINE_AVAILABLE } from '../platform/server.js';
+import { Choice } from './Choice.js';
+import { ColorChoice } from './ColorChoice.js';
 import { Frame } from './Frame.js';
 import { InstallHint } from './InstallHint.js';
 import { OnlineSetup } from './OnlineSetup.js';
@@ -16,6 +18,8 @@ interface Props {
   onMode: (mode: SetupMode) => void;
   level: Level;
   onLevel: (level: Level) => void;
+  color: Color;
+  onColor: (color: Color) => void;
   onStart: () => void;
   onResume: (() => void) | null;
   nickname: string;
@@ -25,7 +29,7 @@ interface Props {
 }
 
 export function SetupScreen(props: Props) {
-  const { rules, onRules, mode, onMode, level, onLevel, onStart, onResume, onSwitchLanguage } = props;
+  const { rules, onRules, mode, onMode, level, onLevel, color, onColor, onStart, onResume, onSwitchLanguage } = props;
   const { t, n } = useI18n();
   return (
     <Frame title={t.title} onSwitchLanguage={onSwitchLanguage}>
@@ -50,6 +54,7 @@ export function SetupScreen(props: Props) {
             onChange={onLevel}
           />
         )}
+        {mode === 'computer' && <ColorChoice value={color} onChange={onColor} />}
         {mode === 'online' ? (
           <OnlineSetup {...props} />
         ) : (
@@ -82,31 +87,5 @@ export function SetupScreen(props: Props) {
         />
         <InstallHint />
     </Frame>
-  );
-}
-
-interface ChoiceProps<T extends string | number> {
-  name: string;
-  label: string;
-  help?: string;
-  options: readonly (readonly [T, string])[];
-  value: T;
-  onChange: (value: T) => void;
-}
-
-function Choice<T extends string | number>({ name, label, help, options, value, onChange }: ChoiceProps<T>) {
-  return (
-    <fieldset className="choice">
-      <legend>{label}</legend>
-      <div className="choice-options">
-        {options.map(([option, text]) => (
-          <label key={option}>
-            <input type="radio" name={name} value={option} checked={option === value} onChange={() => onChange(option)} />
-            <span>{text}</span>
-          </label>
-        ))}
-      </div>
-      {help && <p>{help}</p>}
-    </fieldset>
   );
 }

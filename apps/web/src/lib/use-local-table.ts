@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { type Level, situationOf } from '@mahbouseh/ai';
-import { type Match, type MatchAction, type Move, applyAction, createMatch, mustPass, opponentOf } from '@mahbouseh/engine';
+import { type Match, type MatchAction, type Move, type Player, applyAction, createMatch, mustPass } from '@mahbouseh/engine';
 import { askComputer } from '../platform/computer.js';
 import { rollDie, rollPair } from '../platform/dice.js';
-import { COMPUTER } from './saved.js';
 import type { Table } from './table.js';
 
 /** A match kept on this device, for two people or against the computer. */
 export function useLocalTable(
   match: Match,
-  againstComputer: boolean,
+  /** The person's colour against the computer, or null when two people play. */
+  seat: Player | null,
   onChange: (match: Match) => void,
   onLeave: () => void,
 ): Table {
   return useMemo(() => {
     const act = (...actions: MatchAction[]) => onChange(actions.reduce(applyAction, match));
-    const seat = againstComputer ? opponentOf(COMPUTER) : null;
     const player = match.game?.player ?? 'white';
     return {
       match,
@@ -32,7 +31,7 @@ export function useLocalTable(
       leave: onLeave,
       online: null,
     };
-  }, [match, againstComputer, onChange, onLeave]);
+  }, [match, seat, onChange, onLeave]);
 }
 
 /** Pauses in the computer's turn, so its play can be followed. */
@@ -43,9 +42,9 @@ const MOVE_DELAY = 750;
 export function useComputer(table: Table, level: Level | null, paused: boolean): void {
   const plan = useRef<readonly Move[] | null>(null);
   useEffect(() => {
-    const { match } = table;
+    const { match, seat } = table;
     const { game } = match;
-    if (!level || paused || !game || game.outcome || game.player !== COMPUTER || mustPass(game)) return;
+    if (!level || paused || !game || game.outcome || game.player === seat || mustPass(game)) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const later = (delay: number, step: () => void) => (timer = setTimeout(step, delay));

@@ -70,12 +70,16 @@ export interface RoomPreview {
   readonly host: string;
   readonly rules: HouseRules;
   readonly full: boolean;
+  /** The colour left for whoever joins, or null when the room is full. */
+  readonly free: Player | null;
 }
 
 export interface CreateRequest {
   readonly name: string;
   readonly token: string;
   readonly rules: HouseRules;
+  /** The colour the host plays. */
+  readonly color: Player;
 }
 
 /** Tidies a typed code. Returns null when it cannot be one. */
@@ -98,9 +102,11 @@ const isCount = (value: unknown): value is number => Number.isSafeInteger(value)
 export function readCreateRequest(value: unknown): CreateRequest | null {
   if (!isObject(value)) return null;
   const name = readName(value.name);
-  const { token, rules } = value;
+  // Pages opened before colours could be chosen do not send one. Their host is White.
+  const { token, rules, color = 'white' } = value;
   if (name === null || typeof token !== 'string' || !TOKEN_PATTERN.test(token) || !isHouseRules(rules)) return null;
-  return { name, token, rules };
+  if (color !== 'white' && color !== 'black') return null;
+  return { name, token, rules, color };
 }
 
 /** Checks a message from a device piece by piece. Returns null for anything unexpected. */

@@ -11,7 +11,7 @@ const dice = (...values: Die[]) => () => values.shift()!;
 const noDice = () => {
   throw new Error('No dice should be rolled');
 };
-const room = () => joinRoom(createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST), GUEST)!;
+const room = () => joinRoom(createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST, 'white'), GUEST)!;
 const started = () => {
   const first = applyIntent(room(), 'white', { type: 'roll' }, dice(5));
   return applyIntent(first, 'black', { type: 'roll' }, dice(2));
@@ -26,6 +26,23 @@ describe('seats', () => {
     expect(seatOf(full, 'c'.repeat(32))).toBeNull();
   });
 
+  test('a host who chose Black leaves White for the friend', () => {
+    const waiting = createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST, 'black');
+    expect(previewOf(waiting)).toMatchObject({ host: HOST.name, full: false, free: 'white' });
+    expect(() => applyIntent(waiting, 'black', { type: 'roll' }, noDice)).toThrow(RuleError);
+    const full = joinRoom(waiting, GUEST)!;
+    expect([seatOf(full, HOST.token), seatOf(full, GUEST.token)]).toEqual(['black', 'white']);
+    expect(previewOf(full)).toMatchObject({ full: true, free: null });
+    expect(joinRoom(full, { token: 'c'.repeat(32), name: 'Third' })).toBeNull();
+  });
+
+  test('the colour in a request is checked, and is White when an older page sends none', () => {
+    const request = { name: 'A', token: HOST.token, rules: DEFAULT_HOUSE_RULES };
+    expect(readCreateRequest(request)?.color).toBe('white');
+    expect(readCreateRequest({ ...request, color: 'black' })?.color).toBe('black');
+    expect(readCreateRequest({ ...request, color: 'random' })).toBeNull();
+  });
+
   test('no token is ever sent out', () => {
     const online = { white: true, black: true };
     const sent = JSON.stringify([viewFor(started(), 'white', online), viewFor(started(), 'black', online), previewOf(started())]);
@@ -34,7 +51,7 @@ describe('seats', () => {
   });
 
   test('nothing can be played before the second player arrives', () => {
-    const waiting = createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST);
+    const waiting = createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST, 'white');
     expect(() => applyIntent(waiting, 'white', { type: 'roll' }, noDice)).toThrow(RuleError);
   });
 });
@@ -96,7 +113,7 @@ describe('playing', () => {
 
 test('a reminder is only for the player everyone is waiting for', () => {
   const both = (from: Room) => (['white', 'black'] as const).map((player) => isWaitingFor(from, player));
-  expect(both(createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST))).toEqual([false, false]);
+  expect(both(createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST, 'white'))).toEqual([false, false]);
   expect(both(room())).toEqual([false, false]);
   expect(both(applyIntent(room(), 'white', { type: 'roll' }, dice(5)))).toEqual([false, true]);
   expect(both(started())).toEqual([true, false]);

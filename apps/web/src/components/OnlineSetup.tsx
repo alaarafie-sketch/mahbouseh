@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import type { HouseRules } from '@mahbouseh/engine';
 import { CODE_LENGTH, readCode, readName } from '@mahbouseh/room';
 import { useI18n } from '../i18n/context.js';
+import type { ColorChoice as Color } from '../lib/saved.js';
 import { forgetSeat, loadSeats, lookOf, rememberSeat } from '../lib/seats.js';
+import { pickColor } from '../platform/dice.js';
 import { createRoom, lookUpRoom, newToken } from '../platform/server.js';
+import { ColorChoice } from './ColorChoice.js';
 import { NameField } from './Frame.js';
 import { Medallion } from './Inlay.js';
 
@@ -11,11 +14,13 @@ interface Props {
   rules: HouseRules;
   nickname: string;
   onNickname: (value: string) => void;
+  color: Color;
+  onColor: (color: Color) => void;
   onOpenRoom: (code: string) => void;
 }
 
 /** The part of the first screen for playing online: make a room, or enter one with a code. */
-export function OnlineSetup({ rules, nickname, onNickname, onOpenRoom }: Props) {
+export function OnlineSetup({ rules, nickname, onNickname, color, onColor, onOpenRoom }: Props) {
   const { t } = useI18n();
   const [typed, setTyped] = useState('');
   const [state, setState] = useState<'idle' | 'creating' | 'failed'>('idle');
@@ -41,7 +46,7 @@ export function OnlineSetup({ rules, nickname, onNickname, onOpenRoom }: Props) 
     if (!name) return;
     setState('creating');
     const token = newToken();
-    const created = await createRoom({ name, token, rules });
+    const created = await createRoom({ name, token, rules, color: pickColor(color) });
     if (!created) return setState('failed');
     rememberSeat({ code: created, token });
     onOpenRoom(created);
@@ -63,6 +68,7 @@ export function OnlineSetup({ rules, nickname, onNickname, onOpenRoom }: Props) 
         </section>
       )}
       <NameField value={nickname} onChange={onNickname} />
+      <ColorChoice value={color} onChange={onColor} />
       <button type="button" className="primary wide" disabled={!name || state === 'creating'} onClick={() => void create()}>
         {t.createRoom}
       </button>

@@ -13,7 +13,7 @@ const step = (room: Room, player: 'white' | 'black', intent: Intent, ...rolled: 
 
 /** White has started and rolled 6 and 4. */
 const rolled = () => {
-  let room = joinRoom(createRoom('ACDEF', DEFAULT_HOUSE_RULES, { token: TOKEN, name: 'Sami' }), { token: 'b'.repeat(32), name: 'Lina' })!;
+  let room = joinRoom(createRoom('ACDEF', DEFAULT_HOUSE_RULES, { token: TOKEN, name: 'Sami' }, 'white'), { token: 'b'.repeat(32), name: 'Lina' })!;
   room = step(room, 'white', { type: 'roll' }, 5);
   room = step(room, 'black', { type: 'roll' }, 2);
   return step(room, 'white', { type: 'roll' }, 6, 4);

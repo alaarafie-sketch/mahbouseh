@@ -15,7 +15,8 @@ separately for each address, so it is best if everyone keeps to one.
 
 ## Play with a friend
 
-1. Open the game, choose **صديق عبر الإنترنت** (A friend, online), write your name and create a room.
+1. Open the game, choose **صديق عبر الإنترنت** (A friend, online), write your name, pick your
+   colour and create a room. Your friend gets the other colour.
 2. Press **Share** and send the link on WhatsApp. Your friend opens it, writes a name and plays.
 3. To put the game on the home screen: on Android press **تثبيت** (Install) on the first screen, on
    iPhone use the Share menu, then **Add to Home Screen**.

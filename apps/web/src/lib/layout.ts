@@ -24,8 +24,9 @@ export interface BoardLayout {
 }
 
 /**
- * The viewer's home is always at the bottom right and their start at the top right.
- * Language never changes this: only the viewer does.
+ * As at a real table, where the players sit opposite each other. White starts at the top right,
+ * moves counterclockwise and has their home at the bottom right. Black sees the mirror image:
+ * start at the top left, clockwise, home at the bottom left. Language never changes this.
  */
 export function boardLayout(availableWidth: number, availableHeight: number, viewer: Player): BoardLayout {
   const width = Math.floor(Math.min(availableWidth, availableHeight * 1.5));
@@ -43,7 +44,8 @@ export function boardLayout(availableWidth: number, availableHeight: number, vie
   const pointX = (point: number) => {
     const distance = distanceToOff(viewer, point);
     const column = distance > 12 ? distance - 13 : 12 - distance;
-    return frameX + (column + 0.5) * pointWidth + (column >= 6 ? hinge : 0);
+    const x = frameX + (column + 0.5) * pointWidth + (column >= 6 ? hinge : 0);
+    return viewer === 'white' ? x : width - x;
   };
   const fromEdge = (point: number, offset: number): Spot => ({
     x: pointX(point),

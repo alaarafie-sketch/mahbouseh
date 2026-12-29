@@ -13,6 +13,9 @@ export interface Strings {
   opponentTurn: string;
   otherLanguage: string;
   player: Record<Player, string>;
+  /** Choosing a colour, and saying which one a player has. */
+  yourColor: string;
+  colors: Record<Player | 'random', string>;
   houseRules: string;
   matchTarget: string;
   motherWinValue: string;
@@ -121,6 +124,8 @@ const en: Strings = {
   opponentTurn: 'Your friend is playing',
   otherLanguage: 'العربية',
   player: { white: 'White', black: 'Black' },
+  yourColor: 'Your colour',
+  colors: { white: 'White', black: 'Black', random: 'Random' },
   houseRules: 'House rules',
   matchTarget: 'Play to',
   motherWinValue: 'Pinning the mother is worth',
@@ -229,6 +234,8 @@ const ar: Strings = {
   opponentTurn: 'دور صديقك',
   otherLanguage: 'English',
   player: { white: 'الأبيض', black: 'الأسود' },
+  yourColor: 'لونك',
+  colors: { white: 'أبيض', black: 'أسود', random: 'عشوائي' },
   houseRules: 'قوانين اللعب',
   matchTarget: 'البرتية من',
   motherWinValue: 'حبس الأم يساوي',
@@ -330,41 +337,44 @@ const ar: Strings = {
 
 export const STRINGS: Record<Language, Strings> = { ar, en };
 
-/** Against the computer the players are "you" (White) and the computer, which changes some sentences. */
-const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
-  en: {
-    player: { white: 'You', black: 'Computer' },
-    openingResult: (you, computer, starter) =>
-      `You ${you}, computer ${computer}. ${starter === 'white' ? 'You start.' : 'The computer starts.'}`,
-    opponentTurn: 'The computer is playing',
-    lastMoveOf: () => 'The computer’s last move',
-    yourTurn: () => 'Your turn to roll',
-    resignConfirm: () => 'Give up this game?',
-    gameWon: (player) => (player === 'white' ? 'You win the game' : 'The computer wins the game'),
-    matchWon: (player) => (player === 'white' ? 'You win the match' : 'The computer wins the match'),
-  },
-  ar: {
-    player: { white: 'أنت', black: 'الكمبيوتر' },
-    openingResult: (you, computer, starter) =>
-      `أنت ${you}، الكمبيوتر ${computer}. ${starter === 'white' ? 'أنت تبدأ.' : 'الكمبيوتر يبدأ.'}`,
-    opponentTurn: 'الكمبيوتر يلعب',
-    lastMoveOf: () => 'آخر نقلة للكمبيوتر',
-    yourTurn: () => 'دورك',
-    resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
-    gameWon: (player) => (player === 'white' ? 'فزت باللعبة' : 'فاز الكمبيوتر باللعبة'),
-    matchWon: (player) => (player === 'white' ? 'فزت بالبرتية' : 'فاز الكمبيوتر بالبرتية'),
-  },
-};
+const pair = (you: Player, yours: string, theirs: string): Record<Player, string> =>
+  you === 'white' ? { white: yours, black: theirs } : { white: theirs, black: yours };
+
+/** Against the computer the players are "you" and the computer, which changes some sentences. */
+function againstComputer(language: Language, you: Player): Partial<Strings> {
+  const own = (player: Player) => player === you;
+  return language === 'en'
+    ? {
+        player: pair(you, 'You', 'Computer'),
+        openingResult: (white, black, starter) =>
+          `You ${own('white') ? white : black}, computer ${own('white') ? black : white}. ${own(starter) ? 'You start.' : 'The computer starts.'}`,
+        opponentTurn: 'The computer is playing',
+        lastMoveOf: () => 'The computer’s last move',
+        yourTurn: () => 'Your turn to roll',
+        resignConfirm: () => 'Give up this game?',
+        gameWon: (player) => (own(player) ? 'You win the game' : 'The computer wins the game'),
+        matchWon: (player) => (own(player) ? 'You win the match' : 'The computer wins the match'),
+      }
+    : {
+        player: pair(you, 'أنت', 'الكمبيوتر'),
+        openingResult: (white, black, starter) =>
+          `أنت ${own('white') ? white : black}، الكمبيوتر ${own('white') ? black : white}. ${own(starter) ? 'أنت تبدأ.' : 'الكمبيوتر يبدأ.'}`,
+        opponentTurn: 'الكمبيوتر يلعب',
+        lastMoveOf: () => 'آخر نقلة للكمبيوتر',
+        yourTurn: () => 'دورك',
+        resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
+        gameWon: (player) => (own(player) ? 'فزت باللعبة' : 'فاز الكمبيوتر باللعبة'),
+        matchWon: (player) => (own(player) ? 'فزت بالبرتية' : 'فاز الكمبيوتر بالبرتية'),
+      };
+}
 
 /** Online the players are "you" and the opponent's name. Arabic avoids verbs, which would guess at gender. */
 function againstFriend(language: Language, you: Player, name: string): Partial<Strings> {
   const friend = isolate(name);
   const own = (player: Player) => player === you;
-  const pair = (yours: string, theirs: string) =>
-    you === 'white' ? { white: yours, black: theirs } : { white: theirs, black: yours };
   return language === 'en'
     ? {
-        player: pair('You', friend),
+        player: pair(you, 'You', friend),
         opponentTurn: `${friend} is playing`,
         lastMoveOf: () => `Last move by ${friend}`,
         nudged: `${friend} is waiting for you`,
@@ -379,7 +389,7 @@ function againstFriend(language: Language, you: Player, name: string): Partial<S
         opponentReady: `${friend} is ready`,
       }
     : {
-        player: pair('أنت', friend),
+        player: pair(you, 'أنت', friend),
         opponentTurn: `الدور لـ ${friend}`,
         lastMoveOf: () => `آخر نقلة لـ ${friend}`,
         nudged: `${friend} بانتظارك`,
@@ -395,13 +405,13 @@ function againstFriend(language: Language, you: Player, name: string): Partial<S
       };
 }
 
-/** Who this device is playing: two people sharing it, the computer, or a friend online. */
-export type Opponent = 'here' | 'computer' | { readonly you: Player; readonly name: string };
+/** Who is playing: two people sharing this device, or its owner against the computer or a named friend. */
+export type Opponent = 'here' | { readonly you: Player; readonly name: string | null };
 
 export function stringsFor(language: Language, opponent: Opponent): Strings {
   if (opponent === 'here') return STRINGS[language];
-  if (opponent === 'computer') return { ...STRINGS[language], ...AGAINST_COMPUTER[language] };
-  return { ...STRINGS[language], ...againstFriend(language, opponent.you, opponent.name) };
+  const { you, name } = opponent;
+  return { ...STRINGS[language], ...(name === null ? againstComputer(language, you) : againstFriend(language, you, name)) };
 }
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';

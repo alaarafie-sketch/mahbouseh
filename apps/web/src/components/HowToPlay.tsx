@@ -58,11 +58,18 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
         <section>
           <h2>{help.path.title}</h2>
           <p>{help.path.text}</p>
-          <div className="help-board" inert>
-            <Board board={START} viewer="white" mover="white" sources={[]} selected={null} destinations={[]} travel={null} onSelect={nothing} onMove={nothing} />
-            <svg className="help-way" viewBox="0 0 100 136" aria-hidden="true">
-              <path className="way" d="M86,38 H14 Q8,38 8,44 V92 Q8,98 14,98 H84 m-7,-5 l7,5 l-7,5" />
-            </svg>
+          <div className="help-boards">
+            {(['white', 'black'] as const).map((player) => (
+              <figure key={player}>
+                <div className="help-board" inert>
+                  <Board board={START} viewer={player} mover={player} sources={[]} selected={null} destinations={[]} travel={null} onSelect={nothing} onMove={nothing} />
+                  <svg className={`help-way ${player}`} viewBox="0 0 100 136" aria-hidden="true">
+                    <path className="way" d="M86,38 H14 Q8,38 8,44 V92 Q8,98 14,98 H84 m-7,-5 l7,5 l-7,5" />
+                  </svg>
+                </div>
+                <figcaption>{t.colors[player]}</figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 

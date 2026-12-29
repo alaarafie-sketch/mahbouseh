@@ -8,7 +8,19 @@ test('a room has a readable code, and shows a guest the host and rules but no to
   const code = await newCode();
   expect(readCode(code)).toBe(code);
   const preview = await (await fetch(`${HERE}/api/rooms/${code}`)).text();
-  expect(JSON.parse(preview)).toEqual({ host: 'Sami', rules: DEFAULT_HOUSE_RULES, full: false });
+  expect(JSON.parse(preview)).toEqual({ host: 'Sami', rules: DEFAULT_HOUSE_RULES, full: false, free: 'black' });
+});
+
+test('a host can play Black, and the friend who joins is White', async () => {
+  const response = await makeRoom({ name: 'Sami', token: token('a'), rules: DEFAULT_HOUSE_RULES, color: 'black' });
+  const { code } = (await response.json()) as { code: string };
+  const host = await Device.open(code, { token: token('a') });
+  const guest = await Device.open(code, { token: token('b'), name: 'Lina' });
+  await host.until(() => host.view?.names.white && guest.view);
+  expect(host.view).toMatchObject({ you: 'black', names: { white: 'Lina', black: 'Sami' } });
+  expect(guest.view?.you).toBe('white');
+  const third = await Device.open(code, { token: token('c'), name: 'Third' });
+  await third.until(() => third.messages.some((message) => message.type === 'refused' && message.reason === 'full'));
 });
 
 test('bad requests are refused', async () => {

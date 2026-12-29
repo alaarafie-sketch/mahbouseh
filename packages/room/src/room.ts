@@ -25,7 +25,7 @@ export interface Seat {
 
 export interface Room {
   readonly code: string;
-  /** The host plays White. */
+  /** The host takes one on creating the room. The other is null until a friend joins. */
   readonly seats: Readonly<Record<Player, Seat | null>>;
   readonly match: Match;
   readonly opening: RoomView['opening'];
@@ -35,9 +35,9 @@ export interface Room {
 const NOBODY = { white: false, black: false } as const;
 const NOT_ROLLED = { white: null, black: null } as const;
 
-export const createRoom = (code: string, rules: HouseRules, host: Seat): Room => ({
+export const createRoom = (code: string, rules: HouseRules, host: Seat, color: Player): Room => ({
   code,
-  seats: { white: host, black: null },
+  seats: { white: null, black: null, [color]: host },
   match: createMatch(rules),
   opening: NOT_ROLLED,
   ready: NOBODY,
@@ -49,14 +49,21 @@ export function seatOf(room: Room, token: string): Player | null {
   return null;
 }
 
+/** The colour nobody has taken yet, or null when the room is full. */
+export const freeSeat = ({ seats }: Room): Player | null => (!seats.white ? 'white' : !seats.black ? 'black' : null);
+
 /** Seats the second player, or returns null when the room is full. */
-export const joinRoom = (room: Room, guest: Seat): Room | null =>
-  room.seats.black ? null : { ...room, seats: { ...room.seats, black: guest } };
+export function joinRoom(room: Room, guest: Seat): Room | null {
+  const free = freeSeat(room);
+  return free && { ...room, seats: { ...room.seats, [free]: guest } };
+}
 
 export const previewOf = (room: Room): RoomPreview => ({
-  host: room.seats.white?.name ?? '',
+  // Before anyone joins, the only name is the host's.
+  host: (room.seats.white ?? room.seats.black)?.name ?? '',
   rules: room.match.rules,
-  full: room.seats.black !== null,
+  full: freeSeat(room) === null,
+  free: freeSeat(room),
 });
 
 export const viewFor = (room: Room, you: Player, online: RoomView['online']): RoomView => ({
@@ -74,7 +81,7 @@ export const viewFor = (room: Room, you: Player, online: RoomView['online']): Ro
  * allowed. `rollDie` must come from a secure generator.
  */
 export function applyIntent(room: Room, player: Player, intent: Intent, rollDie: () => Die): Room {
-  if (!room.seats.black) throw new RuleError('wrong-phase', 'Waiting for the second player');
+  if (freeSeat(room)) throw new RuleError('wrong-phase', 'Waiting for the second player');
   const { match } = room;
   const act = (...actions: MatchAction[]): Room => ({ ...room, match: actions.reduce(applyAction, match) });
 
@@ -106,7 +113,7 @@ export function applyIntent(room: Room, player: Player, intent: Intent, rollDie:
 export function isWaitingFor(room: Room, player: Player): boolean {
   const { match, opening, ready } = room;
   const other = opponentOf(player);
-  if (!room.seats.black) return false;
+  if (freeSeat(room)) return false;
   if (!match.game) return opening[other] !== null && opening[player] === null;
   if (match.game.outcome) return ready[other] && !ready[player];
   return match.game.player === player;

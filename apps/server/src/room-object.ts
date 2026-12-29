@@ -12,6 +12,7 @@ import {
   SILENCE_LIMIT,
   applyIntent,
   createRoom,
+  freeSeat,
   isWaitingFor,
   joinRoom,
   previewOf,
@@ -57,9 +58,9 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   /** Returns false when this code is already in use. */
-  async create(code: string, { name, token, rules }: CreateRequest): Promise<boolean> {
+  async create(code: string, { name, token, rules, color }: CreateRequest): Promise<boolean> {
     if (this.stored) return false;
-    this.save(createRoom(code, rules, { name, token }));
+    this.save(createRoom(code, rules, { name, token }, color));
     await this.ctx.storage.setAlarm(Date.now() + this.lifetime);
     return true;
   }
@@ -122,11 +123,12 @@ export class RoomObject extends DurableObject<Env> {
     let { room } = this.stored;
     let player = seatOf(room, token);
     if (!player) {
-      if (room.seats.black) return refuse(socket, 'full');
+      const free = freeSeat(room);
+      if (!free) return refuse(socket, 'full');
       const name = readName(givenName);
       if (!name) return refuse(socket, 'bad-name');
       room = joinRoom(room, { token, name })!;
-      player = 'black';
+      player = free;
     }
     // One connection for each seat, and the newest wins. A phone that lost its signal can leave
     // dead ones behind, and a second tab would otherwise play the same seat.

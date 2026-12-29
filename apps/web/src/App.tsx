@@ -7,6 +7,7 @@ import { I18nContext, makeI18n } from './i18n/context.js';
 import { type Session, loadPreferences, loadSession, savePreferences, saveSession } from './lib/saved.js';
 import { SettingsContext } from './lib/settings.js';
 import { useLocalTable } from './lib/use-local-table.js';
+import { pickColor } from './platform/dice.js';
 import { roomInAddress, showRoomInAddress } from './platform/address.js';
 import { ONLINE_AVAILABLE } from './platform/server.js';
 
@@ -17,9 +18,10 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   /** The room in the address, so a refresh returns to it. */
   const [room, setRoom] = useState(() => (ONLINE_AVAILABLE ? roomInAddress() : null));
-  const { language, mode, level, nickname } = preferences;
-  const againstComputer = room === null && playing && session?.mode === 'computer';
-  const i18n = useMemo(() => makeI18n(language, againstComputer ? 'computer' : 'here'), [language, againstComputer]);
+  const { language, mode, level, color, nickname } = preferences;
+  /** The person's colour while a match against the computer is on the screen. */
+  const you = room === null && playing && session?.mode === 'computer' ? session.color : null;
+  const i18n = useMemo(() => makeI18n(language, you ? { you, name: null } : 'here'), [language, you]);
 
   useEffect(() => savePreferences(preferences), [preferences]);
   useEffect(() => saveSession(session), [session]);
@@ -74,8 +76,10 @@ export function App() {
         onMode={(value) => prefer({ mode: value })}
         level={level}
         onLevel={(value) => prefer({ level: value })}
+        color={color}
+        onColor={(value) => prefer({ color: value })}
         onStart={() => {
-          setSession({ mode: mode === 'online' ? 'computer' : mode, level, match: createMatch(rules) });
+          setSession({ mode: mode === 'online' ? 'computer' : mode, level, color: pickColor(color), match: createMatch(rules) });
           setPlaying(true);
         }}
         onResume={session && !session.match.winner ? () => setPlaying(true) : null}
@@ -104,6 +108,6 @@ interface LocalGameProps {
 /** A match on this device, for two people or against the computer. */
 function LocalGame({ session, onChange, onLeave, ...rest }: LocalGameProps) {
   const againstComputer = session.mode === 'computer';
-  const table = useLocalTable(session.match, againstComputer, onChange, onLeave);
+  const table = useLocalTable(session.match, againstComputer ? session.color : null, onChange, onLeave);
   return <GameScreen table={table} computerLevel={againstComputer ? session.level : null} {...rest} />;
 }

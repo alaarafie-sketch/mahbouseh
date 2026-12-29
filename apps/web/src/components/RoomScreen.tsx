@@ -8,6 +8,7 @@ import { roomLink } from '../platform/address.js';
 import { applyLook } from '../platform/page.js';
 import { lookUpRoom, newToken } from '../platform/server.js';
 import { canShare, copyText, share } from '../platform/share.js';
+import { YourColor } from './ColorChoice.js';
 import { Frame, NameField } from './Frame.js';
 import { GameScreen } from './GameScreen.js';
 import { LookContext } from './Inlay.js';
@@ -113,6 +114,7 @@ function Invitation(props: Props & { code: string; onJoin: (name: string) => voi
   return (
     <Frame title={t.title} onSwitchLanguage={onSwitchLanguage}>
       <h2>{t.invitation(preview.host)}</h2>
+      {preview.free && <YourColor color={preview.free} />}
       <form
         className="field"
         onSubmit={(event) => {
@@ -193,6 +195,7 @@ function Lobby({ view, connected, onSwitchLanguage, onHome }: Props & { view: Ro
   return (
     <Frame title={connected ? t.waitingForFriend : t.reconnecting} onSwitchLanguage={onSwitchLanguage}>
       <p>{t.lobbyHelp}</p>
+      <YourColor color={view.you} />
       <p className="room-code" aria-label={`${t.roomCode} ${view.code}`}>
         {view.code}
       </p>

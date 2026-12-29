@@ -26,7 +26,7 @@ const en: HelpText = {
   },
   path: {
     title: 'The way home',
-    text: 'Your checkers start together at the top right. They go left along the top, then right along the bottom, to your home at the bottom right. Your opponent goes the opposite way.',
+    text: 'White starts at the top right, goes left along the top, then right along the bottom, to a home at the bottom right. Black sees the mirror image: from the top left to a home at the bottom left. The two always move in opposite directions.',
   },
   turn: {
     title: 'Your turn',
@@ -106,7 +106,7 @@ const ar: HelpText = {
   },
   path: {
     title: 'الطريق إلى البيت',
-    text: 'تبدأ أحجارك كلها في أعلى اليمين. تسير يساراً في الأعلى، ثم يميناً في الأسفل، حتى بيتك في أسفل اليمين. ويسير خصمك بعكس اتجاهك.',
+    text: 'يبدأ الأبيض من أعلى اليمين، ويسير يساراً في الأعلى ثم يميناً في الأسفل حتى بيته في أسفل اليمين. أما الأسود فيرى الطاولة معكوسة: يبدأ من أعلى اليسار، وبيته في أسفل اليسار. ويسير اللاعبان دائماً باتجاهين متعاكسين.',
   },
   turn: {
     title: 'دورك',
