@@ -31,7 +31,7 @@ game, type the room code.
    - the how-to-play page: [help.ts](https://github.com/alaarafie-sketch/mahbouseh/edit/main/apps/web/src/i18n/help.ts)
 2. Change only the words between the quote marks `'like this'`.
 3. Press **Commit changes**, twice.
-4. Wait about two minutes, then close the game completely and open it again.
+4. Wait about three minutes, then close the game completely and open it again.
 
 Every change is tested first. If something is wrong, for example a missing quote mark, nothing is
 published and the game carries on as before.
