@@ -1,44 +1,34 @@
 import { LEVELS, type Level } from '@mahbouseh/ai';
 import { type HouseRules, HOUSE_RULE_OPTIONS } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
-import type { Mode } from '../lib/saved.js';
-import { InlayPattern, Medallion } from './Inlay.js';
+import type { SetupMode } from '../lib/saved.js';
+import { ONLINE_AVAILABLE } from '../platform/server.js';
+import { Frame } from './Frame.js';
+import { OnlineSetup } from './OnlineSetup.js';
+
+const MODES: readonly SetupMode[] = ONLINE_AVAILABLE ? ['computer', 'online', 'two-players'] : ['computer', 'two-players'];
 
 interface Props {
   rules: HouseRules;
   onRules: (rules: HouseRules) => void;
-  mode: Mode;
-  onMode: (mode: Mode) => void;
+  mode: SetupMode;
+  onMode: (mode: SetupMode) => void;
   level: Level;
   onLevel: (level: Level) => void;
   onStart: () => void;
   onResume: (() => void) | null;
+  nickname: string;
+  onNickname: (value: string) => void;
+  onOpenRoom: (code: string) => void;
   onSwitchLanguage: () => void;
 }
 
-export function SetupScreen({ rules, onRules, mode, onMode, level, onLevel, onStart, onResume, onSwitchLanguage }: Props) {
+export function SetupScreen(props: Props) {
+  const { rules, onRules, mode, onMode, level, onLevel, onStart, onResume, onSwitchLanguage } = props;
   const { t, n } = useI18n();
   return (
-    <main className="setup">
-      <header className="setup-art">
-        <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <InlayPattern size={26} />
-          </defs>
-          <rect width="600" height="260" fill="var(--honey)" />
-          <Medallion x={300} y={130} r={112} />
-          <Medallion x={40} y={130} r={112} />
-          <Medallion x={560} y={130} r={112} />
-          <rect width="600" height="26" fill="url(#inlay)" />
-          <rect y="234" width="600" height="26" fill="url(#inlay)" />
-        </svg>
-        <button type="button" className="language" onClick={onSwitchLanguage}>
-          {t.otherLanguage}
-        </button>
-      </header>
-      <div className="setup-body">
-        <h1>{t.title}</h1>
-        {onResume && (
+    <Frame title={t.title} onSwitchLanguage={onSwitchLanguage}>
+        {onResume && mode !== 'online' && (
           <button type="button" className="secondary wide" onClick={onResume}>
             {t.resume}
           </button>
@@ -46,7 +36,7 @@ export function SetupScreen({ rules, onRules, mode, onMode, level, onLevel, onSt
         <Choice
           name="mode"
           label={t.opponent}
-          options={(['computer', 'two-players'] as const).map((v) => [v, t.mode[v]])}
+          options={MODES.map((v) => [v, t.mode[v]])}
           value={mode}
           onChange={onMode}
         />
@@ -59,9 +49,13 @@ export function SetupScreen({ rules, onRules, mode, onMode, level, onLevel, onSt
             onChange={onLevel}
           />
         )}
-        <button type="button" className="primary wide" onClick={onStart}>
-          {t.start}
-        </button>
+        {mode === 'online' ? (
+          <OnlineSetup {...props} />
+        ) : (
+          <button type="button" className="primary wide" onClick={onStart}>
+            {t.start}
+          </button>
+        )}
         <h2>{t.houseRules}</h2>
         <Choice
           name="matchTarget"
@@ -85,8 +79,7 @@ export function SetupScreen({ rules, onRules, mode, onMode, level, onLevel, onSt
           value={rules.motherPinnedWhileAtRisk}
           onChange={(motherPinnedWhileAtRisk) => onRules({ ...rules, motherPinnedWhileAtRisk })}
         />
-      </div>
-    </main>
+    </Frame>
   );
 }
 

@@ -6,10 +6,11 @@ export type Language = 'ar' | 'en';
 export interface Strings {
   title: string;
   opponent: string;
-  mode: { computer: string; 'two-players': string };
+  mode: { computer: string; online: string; 'two-players': string };
   level: string;
   levels: Record<Level, string>;
-  thinking: string;
+  /** Shown during the turn of the computer or an online opponent. */
+  opponentTurn: string;
   otherLanguage: string;
   player: Record<Player, string>;
   houseRules: string;
@@ -62,15 +63,45 @@ export interface Strings {
   pointHolds: (count: string, player: Player, pinned: boolean) => string;
   empty: string;
   bearOff: string;
+  nickname: string;
+  createRoom: string;
+  haveCode: string;
+  roomCode: string;
+  join: string;
+  returnToRoom: (code: string) => string;
+  invitation: (host: string) => string;
+  waitingForFriend: string;
+  lobbyHelp: string;
+  share: string;
+  shareText: (code: string) => string;
+  copyLink: string;
+  copied: string;
+  copyByHand: string;
+  connecting: string;
+  reconnecting: string;
+  opponentOffline: string;
+  waitingForOpponent: string;
+  opponentReady: string;
+  rollOwnDie: string;
+  /** Why a room cannot be opened: a title, and what it means. */
+  roomProblem: Record<'missing' | 'full' | 'elsewhere' | 'unreachable', readonly [string, string]>;
+  tryAgain: string;
+  useHere: string;
+  home: string;
+  leaveRoom: string;
+  leaveRoomHelp: string;
 }
+
+/** Keeps a name or code in its own reading direction inside a sentence of the other language. */
+const isolate = (text: string): string => `\u2068${text}\u2069`;
 
 const en: Strings = {
   title: 'Mahbouseh',
   opponent: 'Play against',
-  mode: { computer: 'The computer', 'two-players': 'A friend, here' },
+  mode: { computer: 'The computer', online: 'A friend, online', 'two-players': 'A friend, here' },
   level: 'Level',
   levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  thinking: 'The computer is playing',
+  opponentTurn: 'Your friend is playing',
   otherLanguage: 'العربية',
   player: { white: 'White', black: 'Black' },
   houseRules: 'House rules',
@@ -125,15 +156,46 @@ const en: Strings = {
     `${count} ${en.player[player]}${pinned ? ', pinning one checker' : ''}`,
   empty: 'empty',
   bearOff: 'Bear off',
+  nickname: 'Your name',
+  createRoom: 'Create a room',
+  haveCode: 'Have a room code?',
+  roomCode: 'Room code',
+  join: 'Join',
+  returnToRoom: (code) => `Return to room ${isolate(code)}`,
+  invitation: (host) => `${isolate(host)} invites you to a match`,
+  waitingForFriend: 'Waiting for your friend',
+  lobbyHelp: 'Send your friend the link. The match starts when they join.',
+  share: 'Share',
+  shareText: (code) => `Play Mahbouseh with me. Room ${code}`,
+  copyLink: 'Copy link',
+  copied: 'Link copied',
+  copyByHand: 'Press and hold the link to copy it:',
+  connecting: 'Connecting',
+  reconnecting: 'Connection lost. Reconnecting',
+  opponentOffline: 'Your friend is disconnected',
+  waitingForOpponent: 'Waiting for your friend',
+  opponentReady: 'Your friend is ready',
+  rollOwnDie: 'Roll your die',
+  roomProblem: {
+    missing: ['This room is not open', 'Check the code. Rooms close after 24 hours without play.'],
+    full: ['This room is full', 'Two people are already playing here. You can create your own room.'],
+    elsewhere: ['Open in another tab', 'This match is being played in another tab or window.'],
+    unreachable: ['Cannot reach the server', 'Check your internet connection and try again.'],
+  },
+  tryAgain: 'Try again',
+  useHere: 'Play here instead',
+  home: 'Back to the start',
+  leaveRoom: 'Leave the room',
+  leaveRoomHelp: 'Your place is kept for 24 hours. You can return from the first screen.',
 };
 
 const ar: Strings = {
   title: 'محبوسة',
   opponent: 'العب ضد',
-  mode: { computer: 'الكمبيوتر', 'two-players': 'صديق على هذا الهاتف' },
+  mode: { computer: 'الكمبيوتر', online: 'صديق عبر الإنترنت', 'two-players': 'صديق على هذا الهاتف' },
   level: 'المستوى',
   levels: { easy: 'سهل', medium: 'متوسط', hard: 'صعب' },
-  thinking: 'الكمبيوتر يلعب',
+  opponentTurn: 'دور صديقك',
   otherLanguage: 'English',
   player: { white: 'الأبيض', black: 'الأسود' },
   houseRules: 'قوانين اللعب',
@@ -188,6 +250,37 @@ const ar: Strings = {
     `${count} ${ar.player[player]}${pinned ? '، يحبس حجراً' : ''}`,
   empty: 'فارغة',
   bearOff: 'أخرج الحجر',
+  nickname: 'اسمك',
+  createRoom: 'أنشئ غرفة',
+  haveCode: 'معك رمز غرفة؟',
+  roomCode: 'رمز الغرفة',
+  join: 'انضم',
+  returnToRoom: (code) => `ارجع إلى الغرفة ${code}`,
+  invitation: (host) => `دعوة إلى برتية من ${isolate(host)}`,
+  waitingForFriend: 'بانتظار صديقك',
+  lobbyHelp: 'أرسل الرابط إلى صديقك. تبدأ البرتية بعد الانضمام.',
+  share: 'مشاركة',
+  shareText: (code) => `تعال نلعب محبوسة. الغرفة ${code}`,
+  copyLink: 'انسخ الرابط',
+  copied: 'تم نسخ الرابط',
+  copyByHand: 'اضغط مطولاً على الرابط لنسخه:',
+  connecting: 'جارٍ الاتصال',
+  reconnecting: 'انقطع الاتصال. نحاول من جديد',
+  opponentOffline: 'انقطع اتصال صديقك',
+  waitingForOpponent: 'بانتظار صديقك',
+  opponentReady: 'صديقك جاهز',
+  rollOwnDie: 'ارمِ زهرك',
+  roomProblem: {
+    missing: ['هذه الغرفة غير مفتوحة', 'تأكد من الرمز. تُغلق الغرفة بعد ٢٤ ساعة دون لعب.'],
+    full: ['الغرفة ممتلئة', 'هناك لاعبان في هذه الغرفة. يمكنك إنشاء غرفة جديدة.'],
+    elsewhere: ['مفتوحة في نافذة أخرى', 'هذه البرتية مفتوحة في نافذة أخرى.'],
+    unreachable: ['تعذر الوصول إلى الخادم', 'تأكد من اتصالك بالإنترنت ثم حاول من جديد.'],
+  },
+  tryAgain: 'حاول من جديد',
+  useHere: 'العب هنا',
+  home: 'العودة إلى البداية',
+  leaveRoom: 'اترك الغرفة',
+  leaveRoomHelp: 'مكانك محفوظ ٢٤ ساعة، ويمكنك العودة من الشاشة الأولى.',
 };
 
 export const STRINGS: Record<Language, Strings> = { ar, en };
@@ -198,6 +291,7 @@ const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
     player: { white: 'You', black: 'Computer' },
     openingResult: (you, computer, starter) =>
       `You ${you}, computer ${computer}. ${starter === 'white' ? 'You start.' : 'The computer starts.'}`,
+    opponentTurn: 'The computer is playing',
     yourTurn: () => 'Your turn to roll',
     resignConfirm: () => 'Give up this game?',
     gameWon: (player) => (player === 'white' ? 'You win the game' : 'The computer wins the game'),
@@ -207,6 +301,7 @@ const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
     player: { white: 'أنت', black: 'الكمبيوتر' },
     openingResult: (you, computer, starter) =>
       `أنت ${you}، الكمبيوتر ${computer}. ${starter === 'white' ? 'أنت تبدأ.' : 'الكمبيوتر يبدأ.'}`,
+    opponentTurn: 'الكمبيوتر يلعب',
     yourTurn: () => 'دورك',
     resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
     gameWon: (player) => (player === 'white' ? 'فزت باللعبة' : 'فاز الكمبيوتر باللعبة'),
@@ -214,8 +309,49 @@ const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
   },
 };
 
-export const stringsFor = (language: Language, againstComputer: boolean): Strings =>
-  againstComputer ? { ...STRINGS[language], ...AGAINST_COMPUTER[language] } : STRINGS[language];
+/** Online the players are "you" and the opponent's name. Arabic avoids verbs, which would guess at gender. */
+function againstFriend(language: Language, you: Player, name: string): Partial<Strings> {
+  const friend = isolate(name);
+  const own = (player: Player) => player === you;
+  const pair = (yours: string, theirs: string) =>
+    you === 'white' ? { white: yours, black: theirs } : { white: theirs, black: yours };
+  return language === 'en'
+    ? {
+        player: pair('You', friend),
+        opponentTurn: `${friend} is playing`,
+        openingResult: (white, black, starter) =>
+          `You ${own('white') ? white : black}, ${friend} ${own('white') ? black : white}. ${own(starter) ? 'You start.' : `${friend} starts.`}`,
+        yourTurn: () => 'Your turn to roll',
+        resignConfirm: () => 'Give up this game?',
+        gameWon: (player) => (own(player) ? 'You win the game' : `${friend} wins the game`),
+        matchWon: (player) => (own(player) ? 'You win the match' : `${friend} wins the match`),
+        opponentOffline: `${friend} is disconnected`,
+        waitingForOpponent: `Waiting for ${friend}`,
+        opponentReady: `${friend} is ready`,
+      }
+    : {
+        player: pair('أنت', friend),
+        opponentTurn: `الدور لـ ${friend}`,
+        openingResult: (white, black, starter) =>
+          `أنت ${own('white') ? white : black}، ${friend} ${own('white') ? black : white}. ${own(starter) ? 'البداية لك.' : `البداية لـ ${friend}.`}`,
+        yourTurn: () => 'دورك',
+        resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
+        gameWon: (player) => (own(player) ? 'فزت باللعبة' : `الفوز باللعبة لـ ${friend}`),
+        matchWon: (player) => (own(player) ? 'فزت بالبرتية' : `الفوز بالبرتية لـ ${friend}`),
+        opponentOffline: `انقطع اتصال ${friend}`,
+        waitingForOpponent: `بانتظار ${friend}`,
+        opponentReady: `${friend} على استعداد`,
+      };
+}
+
+/** Who this device is playing: two people sharing it, the computer, or a friend online. */
+export type Opponent = 'here' | 'computer' | { readonly you: Player; readonly name: string };
+
+export function stringsFor(language: Language, opponent: Opponent): Strings {
+  if (opponent === 'here') return STRINGS[language];
+  if (opponent === 'computer') return { ...STRINGS[language], ...AGAINST_COMPUTER[language] };
+  return { ...STRINGS[language], ...againstFriend(language, opponent.you, opponent.name) };
+}
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /** Arabic text uses the digits used in Syria (٠١٢٣). */

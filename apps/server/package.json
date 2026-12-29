@@ -1,0 +1,17 @@
+{
+  "name": "@mahbouseh/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@mahbouseh/engine": "0.1.0",
+    "@mahbouseh/room": "0.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1"
+  }
+}

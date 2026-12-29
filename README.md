@@ -3,7 +3,8 @@
 **Play: https://alaarafie-sketch.github.io/mahbouseh/**
 
 The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1), a
-playable board for two people on one device (stage 2) and the computer opponent (stage 3).
+playable board for two people on one device (stage 2), the computer opponent (stage 3) and online
+rooms (stage 4). Online play needs the rooms server on Cloudflare, see [Online rooms](#online-rooms).
 
 Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
 
@@ -14,7 +15,8 @@ You need [Node.js](https://nodejs.org) 22 or newer. In this folder:
 ```
 npm install        once
 npm run dev        opens the site on this computer while you edit it
-npm test           all tests, about 35 seconds
+npm test           all tests, about a minute
+npm run online     the site with online rooms, at http://localhost:8787
 npm run demo       prints a full random game as text
 npm run demo 42    the same game every time, for seed 42
 ```
@@ -53,6 +55,27 @@ npm run train -w @mahbouseh/ai -- play-on 12                trains the full netw
 npm run train -w @mahbouseh/ai -- play-on 1.5 8             trains the smaller one again
 ```
 
+## Online rooms
+
+Each room is one Cloudflare Durable Object: a tiny private server with its own storage that sleeps
+between messages. It holds the match, rolls the dice with a secure generator and checks every move
+with the rules engine. Devices only send what the player wants to do.
+
+- A player's place is proved by a random private token kept on their device. The link holds only the
+  room code. The same player opening a second tab takes over from the first.
+- Every change is saved before anyone is told about it, so a refresh, a lost signal or a server
+  restart in the middle of a turn loses nothing.
+- A player who is silent for 40 seconds is shown as disconnected. If they had no legal move, the
+  other device passes for them.
+- The next game, or a rematch, starts when both players have asked for it.
+- A room is deleted after 24 hours without play (`ROOM_LIFETIME_SECONDS` in `wrangler.jsonc`).
+
+`wrangler.jsonc` lets one Cloudflare Worker serve the site and the rooms together. In Cloudflare,
+connect this repository with build command `npm run build` and deploy command `npx wrangler deploy`.
+The copy on GitHub Pages can use the same rooms: set `VITE_SERVER` in
+`.github/workflows/publish.yml` to the address of the Worker. While it is `"off"`, that copy does not
+offer online play.
+
 ## Layout
 
 ```
@@ -60,8 +83,14 @@ apps/web/src
   components/            screens, board, checkers, dice
   i18n/strings.ts        all wording, Arabic and English
   i18n/roll-names.ts     traditional roll names, to be checked
-  lib/                   board layout, where a checker can go, saving
-  platform/              dice, storage and the background worker, kept separate for a future native app
+  lib/                   board layout, where a checker can go, saving, the connection to a room
+  platform/              dice, storage, sharing and the server's address, kept separate for a future native app
+apps/server/src
+  index.ts           web addresses: make a room, look at one, connect to one
+  room-object.ts     one room: connections, storage, dice, deletion after 24 hours
+packages/room/src
+  protocol.ts    every message between device and server, and how it is checked
+  room.ts        seats, opening roll, turns, next game and rematch, as plain functions
 packages/ai/src
   features.ts      what it looks at: race, pins, exposed checkers, blocks, both mothers
   network.ts       the network that forecasts the result

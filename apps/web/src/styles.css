@@ -63,6 +63,21 @@ button:disabled { cursor: default; opacity: 0.42; }
 .choice input:checked + span { background: var(--turquoise); color: #04211f; font-weight: 600; }
 .choice input:focus-visible + span { outline: 3px solid var(--brass); }
 
+.field { display: grid; gap: 8px; }
+.field input { font: 500 18px/1.2 var(--text); min-height: 50px; width: 100%; padding: 8px 14px; border: 2px solid #2f6b66; border-radius: 10px; background: #0a2a29; color: var(--ink); }
+.field input:focus { outline: 3px solid var(--brass); outline-offset: 1px; }
+.code-entry { display: flex; align-items: end; gap: 8px; }
+.code-entry .field { flex: 1; }
+.code-entry input { letter-spacing: 0.22em; text-transform: uppercase; direction: ltr; text-align: center; }
+.code-entry button { min-height: 50px; }
+.room-code { margin: 0; font-size: 52px; font-weight: 600; letter-spacing: 0.16em; line-height: 1.2; direction: ltr; text-align: center; padding: 14px 0 14px 0.16em; border-radius: 12px; background: #0a2a29; user-select: all; -webkit-user-select: all; }
+.room-link { direction: ltr; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.problem { color: #ffd27a; }
+.rules { margin: 0; display: grid; gap: 6px; padding: 12px 14px; border-radius: 10px; background: #0b2e2c; font-size: 15px; }
+.rules div { display: flex; justify-content: space-between; gap: 14px; }
+.rules dt { color: var(--quiet); }
+.rules dd { margin: 0; text-align: end; font-weight: 500; flex: none; max-width: 50%; }
+
 /* Game */
 .game {
   height: 100%;
@@ -73,6 +88,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 }
 .top-line { grid-area: top; display: flex; align-items: center; justify-content: space-between; padding-inline: 8px 0; }
 .top-line h1 { font-size: 24px; }
+.trouble { color: #ffd27a; font-weight: 500; font-size: 15px; line-height: 1.25; }
 .menu-button { min-height: 44px; background: none; color: var(--quiet); }
 .opponent { grid-area: opponent; }
 .self { grid-area: self; }

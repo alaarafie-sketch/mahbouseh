@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { type Language, type Strings, formatNumber, stringsFor } from './strings.js';
+import { type Language, type Opponent, type Strings, formatNumber, stringsFor } from './strings.js';
 
 export interface I18n {
   language: Language;
@@ -7,9 +7,9 @@ export interface I18n {
   n: (value: number) => string;
 }
 
-export const makeI18n = (language: Language, againstComputer = false): I18n => ({
+export const makeI18n = (language: Language, opponent: Opponent = 'here'): I18n => ({
   language,
-  t: stringsFor(language, againstComputer),
+  t: stringsFor(language, opponent),
   n: (value) => formatNumber(value, language),
 });
 

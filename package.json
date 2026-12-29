@@ -11,7 +11,10 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "demo": "npm run --silent demo --workspace @mahbouseh/engine --",
     "dev": "npm run dev --workspace @mahbouseh/web",
-    "build": "npm run build --workspace @mahbouseh/web"
+    "build": "npm run build --workspace @mahbouseh/web",
+    "rooms": "wrangler dev --port 8787",
+    "online": "npm run build && npm run rooms",
+    "deploy": "npm run build && wrangler deploy"
   },
   "engines": {
     "node": ">=22"
@@ -20,6 +23,7 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

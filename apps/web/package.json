@@ -21,6 +21,7 @@
     "@fontsource/el-messiri": "^6.0.0",
     "@mahbouseh/ai": "0.1.0",
     "@mahbouseh/engine": "0.1.0",
+    "@mahbouseh/room": "0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

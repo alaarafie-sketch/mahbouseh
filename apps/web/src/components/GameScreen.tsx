@@ -1,53 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type Level, situationOf } from '@mahbouseh/ai';
-import {
-  type Match,
-  type MatchAction,
-  type Move,
-  applyAction,
-  initialBoard,
-  legalMoves,
-  mustPass,
-  opponentOf,
-  pointsFor,
-} from '@mahbouseh/engine';
+import type { Level } from '@mahbouseh/ai';
+import { type Match, type Player, initialBoard, legalMoves, mustPass, opponentOf, pointsFor } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
 import { rollName } from '../i18n/roll-names.js';
 import { destinationsFrom } from '../lib/destinations.js';
-import { COMPUTER } from '../lib/saved.js';
-import { askComputer } from '../platform/computer.js';
-import { rollDie, rollPair } from '../platform/dice.js';
+import { type Table, latestTravel } from '../lib/table.js';
+import { useComputer } from '../lib/use-local-table.js';
 import { Board, type Travel } from './Board.js';
 import { DieFace, TurnDice } from './Dice.js';
 import { PlayerBar } from './PlayerBar.js';
+import { RulesSummary } from './RulesSummary.js';
 import { Sheet } from './Sheet.js';
 
 interface Props {
-  match: Match;
-  onChange: (match: Match) => void;
-  /** null when two people share this device. */
+  table: Table;
+  /** null unless playing the computer. */
   computerLevel: Level | null;
   flipBoard: boolean;
   onFlipBoard: (value: boolean) => void;
   onSwitchLanguage: () => void;
-  onRematch: () => void;
-  onLeave: () => void;
 }
 
-type Panel = 'menu' | 'resign' | 'new-match' | null;
+type Panel = 'menu' | 'resign' | 'leave' | null;
 
 const PASS_DELAY = 2400;
-/** Pauses in the computer's turn, so its play can be followed. */
-const COMPUTER_ROLL_DELAY = 700;
-const COMPUTER_MOVE_DELAY = 750;
+/** Online, the other device passes for a player whose own device has gone quiet. */
+const PASS_FOR_OPPONENT_DELAY = 4500;
 const RESULT_DELAY = 900;
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
-  const { match, onChange, flipBoard, computerLevel } = props;
+  const { table, flipBoard, computerLevel } = props;
+  const { match, seat, online } = table;
   const { t, n } = useI18n();
   const { game } = match;
-  const [selected, setSelected] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const [travel, setTravel] = useState<Travel | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [resultShown, setResultShown] = useState(false);
@@ -55,16 +42,25 @@ export function GameScreen(props: Props) {
 
   const player = game?.player ?? 'white';
   const outcome = game?.outcome ?? null;
-  const computerTurn = computerLevel !== null && game !== null && !outcome && player === COMPUTER;
-  const viewer = computerLevel === null && flipBoard ? player : 'white';
+  const opponentTurn = seat !== null && game !== null && !outcome && player !== seat;
+  const viewer = seat ?? (flipBoard ? player : 'white');
   const passing = game !== null && mustPass(game);
-  /** Against the computer it is always the person who resigns, even during its turn. */
-  const resigning = computerLevel === null ? player : opponentOf(COMPUTER);
+  const resigning = seat ?? player;
+  const canAct = table.ready && !opponentTurn;
+
+  // Show moves made by the computer or an online opponent travelling to where they landed.
+  const [shown, setShown] = useState(match);
+  if (shown !== match) {
+    setShown(match);
+    const latest = opponentTurn || outcome ? latestTravel(shown, match) : null;
+    if (latest && latest.player !== seat && seat !== null) setTravel({ id: -match.gameNumber * 1000 - latest.id, ...latest.path });
+  }
 
   const sources = useMemo(
-    () => (game && !computerTurn ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
-    [game, computerTurn],
+    () => (game && canAct ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
+    [game, canAct],
   );
+  const selected = picked !== null && sources.includes(picked) ? picked : null;
   const destinations = useMemo(
     () => (game && selected !== null ? destinationsFrom(game, selected) : []),
     [game, selected],
@@ -72,102 +68,67 @@ export function GameScreen(props: Props) {
   const targets = useMemo(() => destinations.map((d) => d.to), [destinations]);
   const canBearOff = targets.includes('off');
 
-  const act = (...actions: MatchAction[]) => {
-    onChange(actions.reduce(applyAction, match));
-    setSelected(null);
+  const act = (step: () => void) => {
+    step();
+    setPicked(null);
     setTravel(null);
   };
 
   const moveTo = (to: number | 'off', dragged: boolean) => {
     const destination = destinations.find((d) => d.to === to);
     if (!destination || selected === null) return;
-    act(...destination.moves.map(({ from, die }) => ({ type: 'move' as const, player, from, die })));
+    act(() => table.play(destination.moves));
     if (!dragged) setTravel({ id: ++travelId.current, from: selected, to });
   };
 
   // With nothing to play, show the message for a moment, then pass by itself.
+  const pass = useRef(table.pass);
+  pass.current = table.pass;
+  const passDelay = online && opponentTurn ? PASS_FOR_OPPONENT_DELAY : PASS_DELAY;
   useEffect(() => {
-    if (!passing) return;
-    const timer = setTimeout(() => onChange(applyAction(match, { type: 'end-turn', player })), PASS_DELAY);
+    if (!passing || !table.ready) return;
+    const timer = setTimeout(() => pass.current(), passDelay);
     return () => clearTimeout(timer);
-  }, [passing, match, player, onChange]);
+  }, [passing, passDelay, table.ready, match]);
 
-  // The computer's turn: roll, think, then make one move at a time and finish.
-  const plan = useRef<readonly Move[] | null>(null);
-  useEffect(() => {
-    if (!computerTurn || passing || panel !== null) return;
-    let cancelled = false;
-    const asComputer = { player: COMPUTER } as const;
-    const later = (delay: number, step: () => void) => {
-      const timer = setTimeout(() => !cancelled && step(), delay);
-      return () => {
-        cancelled = true;
-        clearTimeout(timer);
-      };
-    };
-    const { turn } = game;
-    if (!turn) {
-      plan.current = null;
-      return later(COMPUTER_ROLL_DELAY, () => {
-        setTravel(null);
-        onChange(applyAction(match, { type: 'roll', ...asComputer, dice: rollPair() }));
-      });
-    }
-    const played = turn.moves.length;
-    if (plan.current === null) {
-      if (played > 0) {
-        // The page was closed halfway through its turn. Start this roll again.
-        let back = match;
-        for (let i = 0; i < played; i++) back = applyAction(back, { type: 'undo', ...asComputer });
-        onChange(back);
-        return;
-      }
-      const asked = Date.now();
-      let stop = () => {
-        cancelled = true;
-      };
-      void askComputer(situationOf(game, match.score), computerLevel).then((moves) => {
-        if (cancelled) return;
-        const wait = Math.max(0, COMPUTER_MOVE_DELAY - (Date.now() - asked));
-        stop = later(wait, () => {
-          plan.current = moves;
-          makeMove(moves[0]!);
-        });
-      });
-      return () => stop();
-    }
-    const next = plan.current[played];
-    return later(COMPUTER_MOVE_DELAY, () => (next ? makeMove(next) : onChange(applyAction(match, { type: 'end-turn', ...asComputer }))));
-
-    function makeMove({ from, to, die }: Move) {
-      setTravel({ id: ++travelId.current, from, to });
-      onChange(applyAction(match, { type: 'move', ...asComputer, from, die }));
-    }
-  }, [computerTurn, computerLevel, passing, panel, game, match, onChange]);
+  useComputer(table, computerLevel, panel !== null);
 
   // Let the last move be seen before the result covers it.
+  const over = outcome !== null;
   useEffect(() => {
     setResultShown(false);
-    if (!outcome) return;
+    if (!over) return;
     const timer = setTimeout(() => setResultShown(true), RESULT_DELAY);
     return () => clearTimeout(timer);
-  }, [outcome]);
+  }, [over, match.gameNumber]);
 
   const turn = game?.turn ?? null;
-  const turnFinished = turn !== null && !passing && !computerTurn && sources.length === 0;
+  const turnFinished = turn !== null && !passing && canAct && sources.length === 0;
+
+  const startControls = () => {
+    // Online, each player rolls their own die. On one device, one tap rolls both.
+    const rolled = online ? online.opening : { white: match.openingRoll?.white ?? null, black: match.openingRoll?.black ?? null };
+    const tie = rolled.white !== null && rolled.white === rolled.black;
+    const mine = online && seat ? rolled[seat] : null;
+    const waiting = mine !== null && !tie;
+    return (
+      <div className="controls opening">
+        <div className="opening-dice">
+          {online &&
+            (['white', 'black'] as const).map((who) => rolled[who] !== null && <DieFace key={who} value={rolled[who]} player={who} />)}
+          <p role="status">{tie ? t.openingTie(n(rolled.white!)) : waiting ? t.waitingForOpponent : t.openingHelp}</p>
+        </div>
+        {!waiting && (
+          <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.rollForStart)}>
+            {online ? t.rollOwnDie : t.rollToStart}
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const controls = () => {
-    if (!game) {
-      const tie = match.openingRoll;
-      return (
-        <div className="controls opening">
-          <p role="status">{tie ? t.openingTie(n(tie.white)) : t.openingHelp}</p>
-          <button type="button" className="primary" onClick={() => act({ type: 'opening-roll', white: rollDie(), black: rollDie() })}>
-            {t.rollToStart}
-          </button>
-        </div>
-      );
-    }
+    if (!game) return startControls();
     if (outcome) {
       return (
         <div className="controls opening">
@@ -188,20 +149,20 @@ export function GameScreen(props: Props) {
               <p role="status">{t.openingResult(n(opening.white), n(opening.black), game.starter)}</p>
             </div>
           ) : (
-            <p role="status">{computerTurn ? t.thinking : t.yourTurn(player)}</p>
+            <p role="status">{opponentTurn ? t.opponentTurn : t.yourTurn(player)}</p>
           )}
-          {!computerTurn && (
-            <button type="button" className="primary" onClick={() => act({ type: 'roll', player, dice: rollPair() })}>
+          {!opponentTurn && (
+            <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.roll)}>
               {t.roll}
             </button>
           )}
         </div>
       );
     }
-    const hint = passing ? t.noMove : computerTurn ? t.thinking : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
+    const hint = passing ? t.noMove : opponentTurn ? t.opponentTurn : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
     return (
       <div className="controls">
-        <button type="button" className="secondary" disabled={computerTurn || turn.moves.length === 0} onClick={() => act({ type: 'undo', player })}>
+        <button type="button" className="secondary" disabled={!canAct || turn.moves.length === 0} onClick={() => act(table.undo)}>
           {t.undo}
         </button>
         <div className="roll">
@@ -215,12 +176,14 @@ export function GameScreen(props: Props) {
             {hint}
           </p>
         </div>
-        <button type="button" className="primary" disabled={!turnFinished} onClick={() => act({ type: 'end-turn', player })}>
+        <button type="button" className="primary" disabled={!turnFinished} onClick={() => act(table.endTurn)}>
           {t.done}
         </button>
       </div>
     );
   };
+
+  const trouble = online && (!online.connected ? t.reconnecting : !online.opponentConnected ? t.opponentOffline : null);
 
   const bar = (who: typeof player) => (
     <PlayerBar match={match} player={who} canBearOff={who === player && canBearOff} onBearOff={() => moveTo('off', false)} />
@@ -229,7 +192,13 @@ export function GameScreen(props: Props) {
   return (
     <main className="game">
       <header className="top-line">
-        <h1>{t.title}</h1>
+        {trouble ? (
+          <p className="trouble" role="status">
+            {trouble}
+          </p>
+        ) : (
+          <h1>{t.title}</h1>
+        )}
         <button type="button" className="menu-button" onClick={() => setPanel('menu')}>
           {t.menu}
         </button>
@@ -244,7 +213,7 @@ export function GameScreen(props: Props) {
           selected={selected}
           destinations={targets}
           travel={travel}
-          onSelect={setSelected}
+          onSelect={setPicked}
           onMove={moveTo}
         />
       </div>
@@ -253,7 +222,7 @@ export function GameScreen(props: Props) {
 
       {panel === 'menu' && (
         <Sheet title={t.menu} onClose={() => setPanel(null)}>
-          {computerLevel === null && (
+          {seat === null && (
             <label className="switch">
               <input type="checkbox" checked={flipBoard} onChange={(event) => props.onFlipBoard(event.target.checked)} />
               <span>{t.flipBoard}</span>
@@ -262,13 +231,14 @@ export function GameScreen(props: Props) {
           <button type="button" className="secondary wide" onClick={props.onSwitchLanguage}>
             {t.otherLanguage}
           </button>
+          <RulesSummary rules={match.rules} />
           {game && !outcome && (
-            <button type="button" className="secondary wide" onClick={() => setPanel('resign')}>
+            <button type="button" className="secondary wide" disabled={!table.ready} onClick={() => setPanel('resign')}>
               {t.resign}
             </button>
           )}
-          <button type="button" className="secondary wide" onClick={() => setPanel('new-match')}>
-            {t.newMatch}
+          <button type="button" className="secondary wide" onClick={() => setPanel('leave')}>
+            {online ? t.leaveRoom : t.newMatch}
           </button>
           <button type="button" className="primary wide" onClick={() => setPanel(null)}>
             {t.close}
@@ -282,7 +252,7 @@ export function GameScreen(props: Props) {
             type="button"
             className="danger wide"
             onClick={() => {
-              act({ type: 'resign', player: resigning });
+              act(table.resign);
               setPanel(null);
             }}
           >
@@ -293,20 +263,18 @@ export function GameScreen(props: Props) {
           </button>
         </Sheet>
       )}
-      {panel === 'new-match' && (
-        <Sheet title={t.newMatch} onClose={() => setPanel(null)}>
-          <p>{t.newMatchConfirm}</p>
-          <button type="button" className="danger wide" onClick={props.onLeave}>
-            {t.newMatch}
+      {panel === 'leave' && (
+        <Sheet title={online ? t.leaveRoom : t.newMatch} onClose={() => setPanel(null)}>
+          <p>{online ? t.leaveRoomHelp : t.newMatchConfirm}</p>
+          <button type="button" className="danger wide" onClick={table.leave}>
+            {online ? t.leaveRoom : t.newMatch}
           </button>
           <button type="button" className="secondary wide" onClick={() => setPanel(null)}>
             {t.cancel}
           </button>
         </Sheet>
       )}
-      {outcome && resultShown && panel === null && (
-        <Result {...props} onHide={() => setResultShown(false)} onNext={() => act({ type: 'next-game' })} />
-      )}
+      {outcome && resultShown && panel === null && <Result table={table} onHide={() => setResultShown(false)} />}
     </main>
   );
 }
@@ -317,8 +285,12 @@ const isUntouched = ({ game }: Match): boolean =>
 const isStart = (board: typeof START_BOARD): boolean =>
   board.points[0]!.count === 15 && board.points[23]!.count === 15;
 
-function Result({ match, onRematch, onLeave, onHide, onNext }: Props & { onHide: () => void; onNext: () => void }) {
+function Result({ table, onHide }: { table: Table; onHide: () => void }) {
   const { t, n } = useI18n();
+  const { match, seat, online } = table;
+  // Online, both players have to ask before play goes on.
+  const goingOn = (who: Player | null) => online !== null && who !== null && online.goingOn[who];
+  const waiting = goingOn(seat);
   const outcome = match.game!.outcome!;
   let title = t.draw;
   let detail = t.drawDetail;
@@ -344,18 +316,15 @@ function Result({ match, onRematch, onLeave, onHide, onNext }: Props & { onHide:
           </div>
         ))}
       </div>
-      {match.winner ? (
-        <>
-          <button type="button" className="primary wide" onClick={onRematch}>
-            {t.rematch}
-          </button>
-          <button type="button" className="secondary wide" onClick={onLeave}>
-            {t.changeRules}
-          </button>
-        </>
-      ) : (
-        <button type="button" className="primary wide" onClick={onNext}>
-          {t.nextGame}
+      {(waiting || goingOn(seat && opponentOf(seat))) && (
+        <p role="status">{waiting ? t.waitingForOpponent : t.opponentReady}</p>
+      )}
+      <button type="button" className="primary wide" disabled={waiting || !table.ready} onClick={table.goOn}>
+        {match.winner ? t.rematch : t.nextGame}
+      </button>
+      {match.winner && (
+        <button type="button" className="secondary wide" onClick={table.leave}>
+          {online ? t.leaveRoom : t.changeRules}
         </button>
       )}
       <button type="button" className="secondary wide" onClick={onHide}>

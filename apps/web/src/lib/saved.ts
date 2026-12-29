@@ -1,9 +1,14 @@
 import { LEVELS, type Level } from '@mahbouseh/ai';
 import { type Match, type Player, findBoardProblem, isHouseRules } from '@mahbouseh/engine';
+import { readName } from '@mahbouseh/room';
+import { ONLINE_AVAILABLE } from '../platform/server.js';
 import { load, save } from '../platform/storage.js';
 import type { Language } from '../i18n/strings.js';
 
+/** A match kept on this device. */
 export type Mode = 'two-players' | 'computer';
+/** What the first screen offers. */
+export type SetupMode = Mode | 'online';
 
 /** The person always plays White against the computer. The opening roll decides who starts. */
 export const COMPUTER: Player = 'black';
@@ -18,8 +23,10 @@ export interface Session {
 export interface Preferences {
   language: Language;
   flipBoard: boolean;
-  mode: Mode;
+  mode: SetupMode;
   level: Level;
+  /** The name shown to online opponents. */
+  nickname: string;
 }
 
 const SESSION = 'session-v2';
@@ -59,8 +66,9 @@ export function loadPreferences(): Preferences {
   return {
     language: saved.language === 'en' ? 'en' : 'ar',
     flipBoard: saved.flipBoard !== false,
-    mode: readMode(saved.mode),
+    mode: saved.mode === 'online' && ONLINE_AVAILABLE ? 'online' : readMode(saved.mode),
     level: readLevel(saved.level),
+    nickname: readName(saved.nickname) ?? '',
   };
 }
 export const savePreferences = (preferences: Preferences): void => save(PREFERENCES, preferences);
