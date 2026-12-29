@@ -11,7 +11,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "demo": "npm run --silent demo --workspace @mahbouseh/engine --",
     "dev": "npm run dev --workspace @mahbouseh/web",
-    "build": "npm run build --workspace @mahbouseh/web",
+    "build": "node scripts/build.mjs",
     "rooms": "wrangler dev --port 8787",
     "online": "npm run build && npm run rooms",
     "deploy": "npm run build && wrangler deploy"

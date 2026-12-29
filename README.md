@@ -3,11 +3,11 @@
 **Play: https://alaarafie-sketch.github.io/mahbouseh/**
 (also at https://mahbouseh.alaa-rafie.workers.dev/)
 
-The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1), a
-playable board for two people on one device (stage 2), the computer opponent (stage 3), online rooms
-(stage 4), and sounds, a how-to-play page and installing on a phone (stage 5). Online play needs the rooms server on Cloudflare, see [Online rooms](#online-rooms).
+Looking after the game, in plain words: [GUIDE.md](GUIDE.md). The full specification: [SPEC.md](SPEC.md).
 
-Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
+Every push to `main` is published twice: to GitHub Pages, and to Cloudflare together with the rooms
+for online play. Each side runs the tests first and keeps the old version if any of them fails. On
+Cloudflare that is done by `scripts/build.mjs`.
 
 ## Work on it
 
