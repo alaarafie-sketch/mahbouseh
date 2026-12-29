@@ -1,0 +1,14 @@
+{
+  "name": "@mahbouseh/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "types": "./src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "test": "vitest run --reporter=verbose",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "demo": "tsx scripts/demo.ts"
+  }
+}
