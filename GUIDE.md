@@ -34,6 +34,9 @@ game, type the room code.
 3. Press **Commit changes**, twice.
 4. Wait about three minutes, then close the game completely and open it again.
 
+In the first minute after a change goes live, Cloudflare may still answer some phones with the old
+version. If the game looks wrong or a room will not open just then, refresh the page.
+
 Every change is tested first. If something is wrong, for example a missing quote mark, nothing is
 published and the game carries on as before.
 
