@@ -1,14 +1,16 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { opponentOf } from '@mahbouseh/engine';
 import { type Refusal, type RoomPreview, type RoomView, readCode, readName } from '@mahbouseh/room';
 import { I18nContext, makeI18n, useI18n } from '../i18n/context.js';
-import { type SavedSeat, findSeat, forgetSeat, rememberSeat } from '../lib/seats.js';
+import { type SavedSeat, findSeat, forgetSeat, lookOf, nameOpponent, rememberSeat } from '../lib/seats.js';
 import { useOnlineTable, useRoom } from '../lib/use-room.js';
 import { roomLink } from '../platform/address.js';
+import { applyLook } from '../platform/page.js';
 import { lookUpRoom, newToken } from '../platform/server.js';
 import { canShare, copyText, share } from '../platform/share.js';
 import { Frame, NameField } from './Frame.js';
 import { GameScreen } from './GameScreen.js';
+import { LookContext } from './Inlay.js';
 import { RulesSummary } from './RulesSummary.js';
 
 interface Props {
@@ -23,7 +25,22 @@ interface Props {
 /** Everything at the address of one room: the invitation, the wait for a friend, and the match. */
 export function RoomScreen(props: Props) {
   const code = readCode(props.address);
-  const [seat, setSeat] = useState(() => code && findSeat(code));
+  const [seat, setSeat] = useState(() => (code ? findSeat(code) : null));
+  const look = seat ? lookOf(seat) : 0;
+  useLayoutEffect(() => {
+    applyLook(look);
+    return () => applyLook(0);
+  }, [look]);
+  return <LookContext value={look}><Room {...props} code={code} seat={seat} setSeat={setSeat} /></LookContext>;
+}
+
+interface RoomProps extends Props {
+  code: string | null;
+  seat: SavedSeat | null;
+  setSeat: (seat: SavedSeat | null) => void;
+}
+
+function Room({ code, seat, setSeat, ...props }: RoomProps) {
   const [joining, setJoining] = useState<string>();
   const [problem, setProblem] = useState<'missing' | 'full' | null>(null);
 
@@ -32,10 +49,8 @@ export function RoomScreen(props: Props) {
   if (!seat) {
     const join = (name: string) => {
       // Saved before joining, so that losing the signal at this very moment cannot lose the seat.
-      const taken = { code, token: newToken() };
-      rememberSeat(taken);
+      setSeat(rememberSeat({ code, token: newToken() }));
       setJoining(name);
-      setSeat(taken);
     };
     return <Invitation {...props} code={code} onJoin={join} />;
   }
@@ -145,6 +160,9 @@ function SeatedRoom(props: Props & { seat: SavedSeat; name: string | undefined; 
 
   const you = view?.you;
   const opponent = view && view.names[opponentOf(view.you)];
+  useEffect(() => {
+    if (opponent) nameOpponent(seat.code, opponent);
+  }, [seat.code, opponent]);
   const i18n = useMemo(
     () => (you && opponent ? makeI18n(language, { you, name: opponent }) : null),
     [language, you, opponent],

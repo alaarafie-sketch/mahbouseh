@@ -5,7 +5,13 @@ import { load, save } from '../platform/storage.js';
 export interface SavedSeat {
   readonly code: string;
   readonly token: string;
+  /** Known once they have joined. Only used to list this device's matches. */
+  readonly opponent?: string;
+  /** The colours and inlay of this match, so matches open side by side are easy to tell apart. */
+  readonly look?: number;
 }
+
+export const LOOKS = 4;
 
 const KEY = 'online-seats-v1';
 const MOST = 10;
@@ -21,6 +27,17 @@ export function loadSeats(): SavedSeat[] {
 }
 
 export const findSeat = (code: string): SavedSeat | null => loadSeats().find((seat) => seat.code === code) ?? null;
-export const rememberSeat = (seat: SavedSeat): void =>
-  save(KEY, [seat, ...loadSeats().filter(({ code }) => code !== seat.code)].slice(0, MOST));
+/** Saves a new seat, with the look used least by the other open matches. */
+export function rememberSeat({ code, token }: { code: string; token: string }): SavedSeat {
+  const others = loadSeats().filter((seat) => seat.code !== code);
+  const uses = Array.from({ length: LOOKS }, (_, look) => others.filter((seat) => lookOf(seat) === look).length);
+  const seat = { code, token, look: uses.indexOf(Math.min(...uses)) };
+  save(KEY, [seat, ...others].slice(0, MOST));
+  return seat;
+}
+export const lookOf = ({ look }: SavedSeat): number => (Number.isInteger(look) && look! >= 0 && look! < LOOKS ? look! : 0);
+
+/** Adds the opponent's name, keeping the order. */
+export const nameOpponent = (code: string, opponent: string): void =>
+  save(KEY, loadSeats().map((seat) => (seat.code === code ? { ...seat, opponent } : seat)));
 export const forgetSeat = (code: string): void => save(KEY, loadSeats().filter((seat) => seat.code !== code));

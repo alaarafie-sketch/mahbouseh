@@ -3,7 +3,7 @@ import { type Intent, type Room, type RoomView, type ServerMessage, applyIntent,
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { stringsFor } from '../src/i18n/strings.js';
 import { RoomConnection, type RoomSnapshot } from '../src/lib/room-connection.js';
-import { findSeat, forgetSeat, loadSeats, rememberSeat } from '../src/lib/seats.js';
+import { findSeat, forgetSeat, loadSeats, nameOpponent, rememberSeat } from '../src/lib/seats.js';
 import { latestTravel } from '../src/lib/table.js';
 import { roomLink } from '../src/platform/address.js';
 
@@ -143,8 +143,19 @@ describe('seats on this device', () => {
     rememberSeat({ code: '34679', token: TOKEN });
     expect(loadSeats().map(({ code }) => code)).toEqual(['34679', 'ACDEF']);
     expect(findSeat('ACDEF')?.token).toBe(TOKEN);
+    nameOpponent('ACDEF', 'Rami');
+    expect(loadSeats().map(({ opponent }) => opponent)).toEqual([undefined, 'Rami']);
+    expect(findSeat('ACDEF')?.token).toBe(TOKEN);
     forgetSeat('ACDEF');
     expect(findSeat('ACDEF')).toBeNull();
+  });
+
+  test('matches open together get different looks, and a freed one is used again', () => {
+    const looks = ['ACDEF', '34679', 'HJKMN', 'PQRTU'].map((code) => rememberSeat({ code, token: TOKEN }).look);
+    expect(new Set(looks).size).toBe(4);
+    forgetSeat('34679');
+    expect(rememberSeat({ code: 'VWXYA', token: TOKEN }).look).toBe(looks[1]);
+    expect(findSeat('HJKMN')?.look).toBe(looks[2]);
   });
 
   test('the shared link holds the code and nothing private', () => {

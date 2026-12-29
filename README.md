@@ -68,6 +68,8 @@ with the rules engine. Devices only send what the player wants to do.
 - A player who is silent for 40 seconds is shown as disconnected. If they had no legal move, the
   other device passes for them.
 - The next game, or a rematch, starts when both players have asked for it.
+- One device can have several matches open, listed on the first screen. Each has its own background
+  colour and inlay (four looks, in `Inlay.tsx` and `styles.css`), given out on that device only.
 - A room is deleted after 24 hours without play (`ROOM_LIFETIME_SECONDS` in `wrangler.jsonc`).
 
 `wrangler.jsonc` lets one Cloudflare Worker serve the site and the rooms together. In Cloudflare,

@@ -10,11 +10,26 @@
   --brass: #e2b33c;
   --tile: #0f3a38;
   --tile-raised: #17504c;
+  --tile-low: #0b2e2c;
+  --tile-deep: #0a2a29;
+  --tile-edge: #2f6b66;
+  --field-light: #dcae72;
+  --field-dark: #c8935a;
+  --point-odd: #7d3f24;
+  --point-even: #a9672f;
+  /* The two accent colours of the inlay. */
+  --inlay-one: var(--turquoise);
+  --inlay-two: var(--pomegranate);
   --ink: #fbf5e8;
   --quiet: #b9d2cc;
   --text: 'Readex Pro Variable', 'Segoe UI', Tahoma, sans-serif;
   --display: 'El Messiri', 'Readex Pro Variable', serif;
 }
+/* Each online match open on a device has its own look. The first is the one above. The inlay
+   designs are in Inlay.tsx. Turquoise always means "you can touch this", in every look. */
+[data-look='1'] { --tile: #17264f; --tile-raised: #263c74; --tile-low: #111d3f; --tile-deep: #0d1732; --tile-edge: #4a63a3; --quiet: #bccaec; --honey: #cbb089; --field-light: #d6c09c; --field-dark: #bda27a; --walnut: #1d2340; --rosewood: #37508f; --point-odd: #42558a; --point-even: #8088a6; --inlay-one: #5d8fe0; --inlay-two: #e2b33c; }
+[data-look='2'] { --tile: #471427; --tile-raised: #6a2540; --tile-low: #360d1c; --tile-deep: #2b0815; --tile-edge: #97506b; --quiet: #ecc3cd; --honey: #dbb083; --field-light: #e4be94; --field-dark: #cfa072; --walnut: #331019; --rosewood: #7c2337; --point-odd: #64292c; --point-even: #b87650; --inlay-one: #e08a4a; --inlay-two: #b3243b; }
+[data-look='3'] { --tile: #37340f; --tile-raised: #565122; --tile-low: #29270a; --tile-deep: #201e06; --tile-edge: #857e45; --quiet: #dcd6ac; --honey: #d2bf86; --field-light: #dccb98; --field-dark: #c4ae72; --walnut: #2c2810; --rosewood: #6d6726; --point-odd: #5f5b2a; --point-even: #a08f49; --inlay-one: #a3b04a; --inlay-two: #c4622d; }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
 body {
@@ -56,7 +71,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 .choice { border: 0; margin: 0; padding: 0; }
 .choice legend { padding: 0; margin-bottom: 8px; }
 .choice p { color: var(--quiet); font-size: 14px; margin-top: 6px; }
-.choice-options { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0a2a29; }
+.choice-options { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--tile-deep); }
 .choice label { flex: 1; position: relative; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choice span { display: grid; place-items: center; min-height: 44px; padding: 4px 8px; border-radius: 9px; text-align: center; color: var(--quiet); }
@@ -64,16 +79,18 @@ button:disabled { cursor: default; opacity: 0.42; }
 .choice input:focus-visible + span { outline: 3px solid var(--brass); }
 
 .field { display: grid; gap: 8px; }
-.field input { font: 500 18px/1.2 var(--text); min-height: 50px; width: 100%; padding: 8px 14px; border: 2px solid #2f6b66; border-radius: 10px; background: #0a2a29; color: var(--ink); }
+.field input { font: 500 18px/1.2 var(--text); min-height: 50px; width: 100%; padding: 8px 14px; border: 2px solid var(--tile-edge); border-radius: 10px; background: var(--tile-deep); color: var(--ink); }
 .field input:focus { outline: 3px solid var(--brass); outline-offset: 1px; }
+.open-match { display: flex; align-items: center; gap: 12px; padding-block: 8px; border: 2px solid var(--tile-edge); text-align: start; }
+.open-match svg { width: 40px; flex: none; }
 .code-entry { display: flex; align-items: end; gap: 8px; }
 .code-entry .field { flex: 1; }
 .code-entry input { letter-spacing: 0.22em; text-transform: uppercase; direction: ltr; text-align: center; }
 .code-entry button { min-height: 50px; }
-.room-code { margin: 0; font-size: 52px; font-weight: 600; letter-spacing: 0.16em; line-height: 1.2; direction: ltr; text-align: center; padding: 14px 0 14px 0.16em; border-radius: 12px; background: #0a2a29; user-select: all; -webkit-user-select: all; }
+.room-code { margin: 0; font-size: 52px; font-weight: 600; letter-spacing: 0.16em; line-height: 1.2; direction: ltr; text-align: center; padding: 14px 0 14px 0.16em; border-radius: 12px; background: var(--tile-deep); user-select: all; -webkit-user-select: all; }
 .room-link { direction: ltr; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .problem { color: #ffd27a; }
-.rules { margin: 0; display: grid; gap: 6px; padding: 12px 14px; border-radius: 10px; background: #0b2e2c; font-size: 15px; }
+.rules { margin: 0; display: grid; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--tile-low); font-size: 15px; }
 .rules div { display: flex; justify-content: space-between; gap: 14px; }
 .rules dt { color: var(--quiet); }
 .rules dd { margin: 0; text-align: end; font-weight: 500; flex: none; max-width: 50%; }
@@ -97,7 +114,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 .board-holder { display: grid; place-items: center; overflow: hidden; }
 .board { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; direction: ltr; }
 
-.player-bar { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 5px 10px; border-radius: 10px; background: #0b2e2c; color: var(--quiet); }
+.player-bar { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 5px 10px; border-radius: 10px; background: var(--tile-low); color: var(--quiet); }
 .player-bar.active { background: var(--tile-raised); color: var(--ink); box-shadow: inset 0 0 0 2px var(--turquoise); }
 .player-mark { width: 34px; flex: none; }
 .player-name { flex: 1; display: grid; line-height: 1.25; }
@@ -105,12 +122,12 @@ button:disabled { cursor: default; opacity: 0.42; }
 .player-name span, .race span, .off-tray span { font-size: 13px; }
 .race { display: grid; text-align: center; line-height: 1.2; }
 .race b, .off-tray b { font-weight: 600; font-size: 18px; }
-.off-tray { position: relative; overflow: hidden; display: grid; place-items: center; min-width: 66px; min-height: 44px; padding: 2px 10px 6px; line-height: 1.15; background: #082523; color: inherit; }
+.off-tray { position: relative; overflow: hidden; display: grid; place-items: center; min-width: 66px; min-height: 44px; padding: 2px 10px 6px; line-height: 1.15; background: var(--tile-deep); color: inherit; }
 .off-tray:disabled { opacity: 1; }
 .off-tray i { position: absolute; bottom: 0; inset-inline-start: 0; height: 4px; background: var(--bone); }
 .off-tray i.black { background: var(--brass); }
 .off-tray.target { background: var(--turquoise); color: #04211f; animation: beckon 1.1s ease-in-out infinite alternate; }
-.mother-badge { padding: 4px 9px; border-radius: 99px; background: var(--pomegranate); color: #fff; font-size: 13px; font-weight: 500; text-align: center; line-height: 1.2; }
+.mother-badge { padding: 4px 9px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); border-radius: 99px; background: var(--pomegranate); color: #fff; font-size: 13px; font-weight: 500; text-align: center; line-height: 1.2; }
 
 .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 78px; }
 .controls > button { min-width: 84px; }
@@ -135,8 +152,8 @@ button:disabled { cursor: default; opacity: 0.42; }
 .die.used { opacity: 0.3; }
 
 /* Board drawing */
-.point.odd { fill: #7d3f24; }
-.point.even { fill: #a9672f; }
+.point.odd { fill: var(--point-odd); }
+.point.even { fill: var(--point-even); }
 .point { stroke: var(--bone); stroke-width: 0.8; stroke-linejoin: round; }
 .point.target { fill: var(--turquoise); }
 .point-number { fill: #dcc6a0; text-anchor: middle; dominant-baseline: central; font-family: var(--text); }

@@ -68,7 +68,9 @@ export interface Strings {
   haveCode: string;
   roomCode: string;
   join: string;
-  returnToRoom: (code: string) => string;
+  openMatches: string;
+  /** One match in the list. No name while the friend has not joined. */
+  matchWith: (name: string | undefined, code: string) => string;
   invitation: (host: string) => string;
   waitingForFriend: string;
   lobbyHelp: string;
@@ -161,7 +163,8 @@ const en: Strings = {
   haveCode: 'Have a room code?',
   roomCode: 'Room code',
   join: 'Join',
-  returnToRoom: (code) => `Return to room ${isolate(code)}`,
+  openMatches: 'Your open matches',
+  matchWith: (name, code) => (name ? `${isolate(name)} · ${isolate(code)}` : `Waiting for a friend · ${isolate(code)}`),
   invitation: (host) => `${isolate(host)} invites you to a match`,
   waitingForFriend: 'Waiting for your friend',
   lobbyHelp: 'Send your friend the link. The match starts when they join.',
@@ -255,7 +258,8 @@ const ar: Strings = {
   haveCode: 'معك رمز غرفة؟',
   roomCode: 'رمز الغرفة',
   join: 'انضم',
-  returnToRoom: (code) => `ارجع إلى الغرفة ${code}`,
+  openMatches: 'برتياتك المفتوحة',
+  matchWith: (name, code) => (name ? `${isolate(name)} · ${isolate(code)}` : `بانتظار صديق · ${isolate(code)}`),
   invitation: (host) => `دعوة إلى برتية من ${isolate(host)}`,
   waitingForFriend: 'بانتظار صديقك',
   lobbyHelp: 'أرسل الرابط إلى صديقك. تبدأ البرتية بعد الانضمام.',

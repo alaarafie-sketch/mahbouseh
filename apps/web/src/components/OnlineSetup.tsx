@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { HouseRules } from '@mahbouseh/engine';
 import { CODE_LENGTH, readCode, readName } from '@mahbouseh/room';
 import { useI18n } from '../i18n/context.js';
-import { loadSeats, rememberSeat } from '../lib/seats.js';
-import { createRoom, newToken } from '../platform/server.js';
+import { forgetSeat, loadSeats, lookOf, rememberSeat } from '../lib/seats.js';
+import { createRoom, lookUpRoom, newToken } from '../platform/server.js';
 import { NameField } from './Frame.js';
+import { Medallion } from './Inlay.js';
 
 interface Props {
   rules: HouseRules;
@@ -18,7 +19,21 @@ export function OnlineSetup({ rules, nickname, onNickname, onOpenRoom }: Props) 
   const { t } = useI18n();
   const [typed, setTyped] = useState('');
   const [state, setState] = useState<'idle' | 'creating' | 'failed'>('idle');
-  const [lastRoom] = useState(() => loadSeats()[0]?.code);
+  const [seats, setSeats] = useState(loadSeats);
+  // Take matches off the list once their room has been deleted.
+  useEffect(() => {
+    let current = true;
+    for (const { code } of loadSeats()) {
+      void lookUpRoom(code).then((found) => {
+        if (found !== 'missing') return;
+        forgetSeat(code);
+        if (current) setSeats(loadSeats());
+      });
+    }
+    return () => {
+      current = false;
+    };
+  }, []);
   const name = readName(nickname);
   const code = readCode(typed);
 
@@ -34,10 +49,18 @@ export function OnlineSetup({ rules, nickname, onNickname, onOpenRoom }: Props) 
 
   return (
     <>
-      {lastRoom && (
-        <button type="button" className="secondary wide" onClick={() => onOpenRoom(lastRoom)}>
-          {t.returnToRoom(lastRoom)}
-        </button>
+      {seats.length > 0 && (
+        <section className="field" aria-label={t.openMatches}>
+          <span>{t.openMatches}</span>
+          {seats.map((seat) => (
+            <button key={seat.code} type="button" className="open-match" data-look={lookOf(seat)} onClick={() => onOpenRoom(seat.code)}>
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <Medallion x={20} y={20} r={20} look={lookOf(seat)} />
+              </svg>
+              <span>{t.matchWith(seat.opponent, seat.code)}</span>
+            </button>
+          ))}
+        </section>
       )}
       <NameField value={nickname} onChange={onNickname} />
       <button type="button" className="primary wide" disabled={!name || state === 'creating'} onClick={() => void create()}>

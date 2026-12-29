@@ -180,8 +180,8 @@ export function Board({ board, viewer, mover, sources, selected, destinations, t
           <defs>
             <InlayPattern size={frameX} />
             <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#dcae72" />
-              <stop offset="1" stopColor="#c8935a" />
+              <stop offset="0" stopColor="var(--field-light)" />
+              <stop offset="1" stopColor="var(--field-dark)" />
             </linearGradient>
           </defs>
           <rect width={width} height={height} rx={8} fill="var(--walnut)" />
