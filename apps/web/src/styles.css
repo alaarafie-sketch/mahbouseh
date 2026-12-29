@@ -52,7 +52,6 @@ button:disabled { cursor: default; opacity: 0.42; }
 .language { position: absolute; top: calc(38px + env(safe-area-inset-top, 0px)); inset-inline-end: max(14px, env(safe-area-inset-right, 0px)); background: var(--tile); min-height: 44px; }
 .setup-body { width: 100%; max-width: 520px; margin-inline: auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
 .setup h1 { font-size: 46px; }
-.tagline { color: var(--quiet); margin-top: -10px; }
 .setup h2 { font-size: 22px; margin-top: 4px; }
 .choice { border: 0; margin: 0; padding: 0; }
 .choice legend { padding: 0; margin-bottom: 8px; }
@@ -141,8 +140,6 @@ button:disabled { cursor: default; opacity: 0.42; }
 .black .checker-star { fill: #7d6456; }
 .black .checker-label { fill: var(--bone); }
 .checker-label { text-anchor: middle; dominant-baseline: central; font: 600 1em var(--text); }
-.clasp-edge { stroke: #4a2a08; stroke-linecap: round; }
-.clasp-brass { stroke: var(--brass); stroke-linecap: round; }
 .movable { fill: none; stroke: var(--turquoise); stroke-width: 2.5; }
 .chosen .checker-edge { fill: var(--turquoise); }
 .chosen .checker-ring { stroke: var(--turquoise); }

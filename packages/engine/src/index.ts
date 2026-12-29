@@ -6,6 +6,7 @@ export {
   type Dice,
   type Die,
   type Ending,
+  type FullTurn,
   type Move,
   type WinType,
   applyToBoard,
@@ -14,6 +15,7 @@ export {
   findEnding,
   isDie,
   legalNextMoves,
+  legalTurns,
   maxPlayableDice,
   movesForDie,
 } from './moves.js';

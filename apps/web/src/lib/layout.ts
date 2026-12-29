@@ -17,14 +17,11 @@ export interface BoardLayout {
   readonly radius: number;
   readonly pointX: (point: number) => number;
   readonly isTop: (point: number) => boolean;
-  /** Centre of a checker. Index 0 is nearest the frame; with a pin, index 0 rests on the pinned one. */
+  /** Centre of a checker. Index 0 is nearest the frame; with a pin, the pinned checker takes that place and the rest stack after it. */
   readonly checker: (point: number, index: number, count: number, pinned: boolean) => Spot;
   readonly pinnedChecker: (point: number) => Spot;
   readonly pointFrom: (x: number, y: number) => number | null;
 }
-
-/** How far a pinning checker is shifted, in diameters, so the pinned one stays in view. */
-const PIN_SHIFT = 0.62;
 
 /**
  * The viewer's home is always at the bottom right and their start at the top right.
@@ -65,10 +62,11 @@ export function boardLayout(availableWidth: number, availableHeight: number, vie
     pointX,
     isTop,
     checker(point, index, count, pinned) {
-      const base = radius + (pinned ? diameter * PIN_SHIFT : 0);
-      const room = stack - base - radius;
-      const step = count > 1 ? Math.min(diameter, room / (count - 1)) : 0;
-      return fromEdge(point, base + index * step);
+      // A pinned checker takes the first place, spaced like any other in the stack.
+      const total = count + (pinned ? 1 : 0);
+      const place = index + (pinned ? 1 : 0);
+      const step = total > 1 ? Math.min(diameter, (stack - diameter) / (total - 1)) : 0;
+      return fromEdge(point, radius + place * step);
     },
     pinnedChecker: (point) => fromEdge(point, radius),
     pointFrom(x, y) {
