@@ -1,9 +1,11 @@
 import { DEFAULT_HOUSE_RULES, type BoardSetup, type Dice, type Player, createBoard, createGame, rollDice } from '@mahbouseh/engine';
-import { describe, expect, test } from 'vitest';
+import { createMatch } from '@mahbouseh/engine';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ROLL_NAMES, rollName } from '../src/i18n/roll-names.js';
 import { formatNumber } from '../src/i18n/strings.js';
 import { destinationsFrom } from '../src/lib/destinations.js';
 import { boardLayout } from '../src/lib/layout.js';
+import { loadPreferences, loadSession, saveSession } from '../src/lib/saved.js';
 import { rollDie } from '../src/platform/dice.js';
 
 const at = (setup: BoardSetup, player: Player, dice: Dice) =>
@@ -72,4 +74,43 @@ test('the dice are fair', () => {
   const counts = [0, 0, 0, 0, 0, 0];
   for (let i = 0; i < 60_000; i++) counts[rollDie() - 1]!++;
   for (const count of counts) expect(Math.abs(count - 10_000)).toBeLessThan(600);
+});
+
+describe('checkers on a pinned point', () => {
+  const layout = boardLayout(378, 560, 'white');
+  test('sit exactly where two ordinary checkers would', () => {
+    expect(layout.pinnedChecker(10)).toEqual(layout.checker(10, 0, 2, false));
+    expect(layout.checker(10, 0, 1, true)).toEqual(layout.checker(10, 1, 2, false));
+  });
+});
+
+describe('the saved match', () => {
+  const useStorage = (initial: Record<string, unknown>) => {
+    const items = new Map(Object.entries(initial).map(([key, value]) => [`mahbouseh:${key}`, JSON.stringify(value)]));
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => items.set(key, value),
+      removeItem: (key: string) => items.delete(key),
+    });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('comes back with its opponent and level', () => {
+    useStorage({});
+    const session = { mode: 'computer', level: 'hard', match: createMatch(DEFAULT_HOUSE_RULES) } as const;
+    saveSession(session);
+    expect(loadSession()).toEqual(session);
+  });
+
+  test('from the previous version opens as a match between two people', () => {
+    const match = createMatch(DEFAULT_HOUSE_RULES);
+    useStorage({ 'local-match-v1': match });
+    expect(loadSession()).toEqual({ mode: 'two-players', level: 'medium', match });
+  });
+
+  test('is ignored when it is damaged', () => {
+    useStorage({ 'session-v2': { mode: 'computer', match: { rules: { matchTarget: 99 } } } });
+    expect(loadSession()).toBeNull();
+    expect(loadPreferences().level).toBe('medium');
+  });
 });

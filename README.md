@@ -2,8 +2,8 @@
 
 **Play: https://alaarafie-sketch.github.io/mahbouseh/**
 
-The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1) and a
-playable board for two people on one device (stage 2).
+The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1), a
+playable board for two people on one device (stage 2) and the computer opponent (stage 3).
 
 Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
 
@@ -34,6 +34,25 @@ Answers given on points the spec left open. These add to SPEC.md section 2.
 7. A rematch is a new match, so the players roll again to see who starts.
 8. A pinned checker inside your own home counts as being home when bearing off the others.
 
+## The computer opponent
+
+It judges a position with a small neural network that forecasts how the game will end: normal win,
+mars, mother or draw, for either side. The match score and house rules then decide what each ending
+is worth. It learned only by playing itself, separately for each way of handling a mother at risk.
+
+- **Easy** picks among reasonable moves, with some chance of a mistake.
+- **Medium** plays the move it judges best, using a smaller network with less training.
+- **Hard** uses the full network, and also looks at every roll the opponent could get next and their
+  best reply to each.
+
+Measured over single games: Medium beats Easy about 83% of the time, and Hard beats Medium about 67%.
+
+```
+npm run compare -w @mahbouseh/ai -- hard medium 60          plays two levels against each other
+npm run train -w @mahbouseh/ai -- play-on 12                trains the full network again (12 minutes)
+npm run train -w @mahbouseh/ai -- play-on 1.5 8             trains the smaller one again
+```
+
 ## Layout
 
 ```
@@ -42,7 +61,12 @@ apps/web/src
   i18n/strings.ts        all wording, Arabic and English
   i18n/roll-names.ts     traditional roll names, to be checked
   lib/                   board layout, where a checker can go, saving
-  platform/              dice and storage, kept separate for a future native app
+  platform/              dice, storage and the background worker, kept separate for a future native app
+packages/ai/src
+  features.ts      what it looks at: race, pins, exposed checkers, blocks, both mothers
+  network.ts       the network that forecasts the result
+  match-value.ts   what each result is worth at this score and with these house rules
+  choose.ts        the three levels
 packages/engine/src
   rules.ts     house rules: options, defaults and validation, all in one place
   board.ts     points, pinning, race distance

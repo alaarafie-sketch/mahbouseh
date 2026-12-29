@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { type Level, situationOf } from '@mahbouseh/ai';
 import {
   type Match,
   type MatchAction,
+  type Move,
   applyAction,
   initialBoard,
   legalMoves,
@@ -12,6 +14,8 @@ import {
 import { useI18n } from '../i18n/context.js';
 import { rollName } from '../i18n/roll-names.js';
 import { destinationsFrom } from '../lib/destinations.js';
+import { COMPUTER } from '../lib/saved.js';
+import { askComputer } from '../platform/computer.js';
 import { rollDie, rollPair } from '../platform/dice.js';
 import { Board, type Travel } from './Board.js';
 import { DieFace, TurnDice } from './Dice.js';
@@ -21,6 +25,8 @@ import { Sheet } from './Sheet.js';
 interface Props {
   match: Match;
   onChange: (match: Match) => void;
+  /** null when two people share this device. */
+  computerLevel: Level | null;
   flipBoard: boolean;
   onFlipBoard: (value: boolean) => void;
   onSwitchLanguage: () => void;
@@ -31,11 +37,14 @@ interface Props {
 type Panel = 'menu' | 'resign' | 'new-match' | null;
 
 const PASS_DELAY = 2400;
+/** Pauses in the computer's turn, so its play can be followed. */
+const COMPUTER_ROLL_DELAY = 700;
+const COMPUTER_MOVE_DELAY = 750;
 const RESULT_DELAY = 900;
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
-  const { match, onChange, flipBoard } = props;
+  const { match, onChange, flipBoard, computerLevel } = props;
   const { t, n } = useI18n();
   const { game } = match;
   const [selected, setSelected] = useState<number | null>(null);
@@ -45,13 +54,16 @@ export function GameScreen(props: Props) {
   const travelId = useRef(0);
 
   const player = game?.player ?? 'white';
-  const viewer = flipBoard ? player : 'white';
   const outcome = game?.outcome ?? null;
+  const computerTurn = computerLevel !== null && game !== null && !outcome && player === COMPUTER;
+  const viewer = computerLevel === null && flipBoard ? player : 'white';
   const passing = game !== null && mustPass(game);
+  /** Against the computer it is always the person who resigns, even during its turn. */
+  const resigning = computerLevel === null ? player : opponentOf(COMPUTER);
 
   const sources = useMemo(
-    () => (game ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
-    [game],
+    () => (game && !computerTurn ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
+    [game, computerTurn],
   );
   const destinations = useMemo(
     () => (game && selected !== null ? destinationsFrom(game, selected) : []),
@@ -80,6 +92,59 @@ export function GameScreen(props: Props) {
     return () => clearTimeout(timer);
   }, [passing, match, player, onChange]);
 
+  // The computer's turn: roll, think, then make one move at a time and finish.
+  const plan = useRef<readonly Move[] | null>(null);
+  useEffect(() => {
+    if (!computerTurn || passing || panel !== null) return;
+    let cancelled = false;
+    const asComputer = { player: COMPUTER } as const;
+    const later = (delay: number, step: () => void) => {
+      const timer = setTimeout(() => !cancelled && step(), delay);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    };
+    const { turn } = game;
+    if (!turn) {
+      plan.current = null;
+      return later(COMPUTER_ROLL_DELAY, () => {
+        setTravel(null);
+        onChange(applyAction(match, { type: 'roll', ...asComputer, dice: rollPair() }));
+      });
+    }
+    const played = turn.moves.length;
+    if (plan.current === null) {
+      if (played > 0) {
+        // The page was closed halfway through its turn. Start this roll again.
+        let back = match;
+        for (let i = 0; i < played; i++) back = applyAction(back, { type: 'undo', ...asComputer });
+        onChange(back);
+        return;
+      }
+      const asked = Date.now();
+      let stop = () => {
+        cancelled = true;
+      };
+      void askComputer(situationOf(game, match.score), computerLevel).then((moves) => {
+        if (cancelled) return;
+        const wait = Math.max(0, COMPUTER_MOVE_DELAY - (Date.now() - asked));
+        stop = later(wait, () => {
+          plan.current = moves;
+          makeMove(moves[0]!);
+        });
+      });
+      return () => stop();
+    }
+    const next = plan.current[played];
+    return later(COMPUTER_MOVE_DELAY, () => (next ? makeMove(next) : onChange(applyAction(match, { type: 'end-turn', ...asComputer }))));
+
+    function makeMove({ from, to, die }: Move) {
+      setTravel({ id: ++travelId.current, from, to });
+      onChange(applyAction(match, { type: 'move', ...asComputer, from, die }));
+    }
+  }, [computerTurn, computerLevel, passing, panel, game, match, onChange]);
+
   // Let the last move be seen before the result covers it.
   useEffect(() => {
     setResultShown(false);
@@ -89,7 +154,7 @@ export function GameScreen(props: Props) {
   }, [outcome]);
 
   const turn = game?.turn ?? null;
-  const turnFinished = turn !== null && !passing && sources.length === 0;
+  const turnFinished = turn !== null && !passing && !computerTurn && sources.length === 0;
 
   const controls = () => {
     if (!game) {
@@ -123,18 +188,20 @@ export function GameScreen(props: Props) {
               <p role="status">{t.openingResult(n(opening.white), n(opening.black), game.starter)}</p>
             </div>
           ) : (
-            <p role="status">{t.yourTurn(player)}</p>
+            <p role="status">{computerTurn ? t.thinking : t.yourTurn(player)}</p>
           )}
-          <button type="button" className="primary" onClick={() => act({ type: 'roll', player, dice: rollPair() })}>
-            {t.roll}
-          </button>
+          {!computerTurn && (
+            <button type="button" className="primary" onClick={() => act({ type: 'roll', player, dice: rollPair() })}>
+              {t.roll}
+            </button>
+          )}
         </div>
       );
     }
-    const hint = passing ? t.noMove : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
+    const hint = passing ? t.noMove : computerTurn ? t.thinking : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
     return (
       <div className="controls">
-        <button type="button" className="secondary" disabled={turn.moves.length === 0} onClick={() => act({ type: 'undo', player })}>
+        <button type="button" className="secondary" disabled={computerTurn || turn.moves.length === 0} onClick={() => act({ type: 'undo', player })}>
           {t.undo}
         </button>
         <div className="roll">
@@ -186,10 +253,12 @@ export function GameScreen(props: Props) {
 
       {panel === 'menu' && (
         <Sheet title={t.menu} onClose={() => setPanel(null)}>
-          <label className="switch">
-            <input type="checkbox" checked={flipBoard} onChange={(event) => props.onFlipBoard(event.target.checked)} />
-            <span>{t.flipBoard}</span>
-          </label>
+          {computerLevel === null && (
+            <label className="switch">
+              <input type="checkbox" checked={flipBoard} onChange={(event) => props.onFlipBoard(event.target.checked)} />
+              <span>{t.flipBoard}</span>
+            </label>
+          )}
           <button type="button" className="secondary wide" onClick={props.onSwitchLanguage}>
             {t.otherLanguage}
           </button>
@@ -208,12 +277,12 @@ export function GameScreen(props: Props) {
       )}
       {panel === 'resign' && (
         <Sheet title={t.resign} onClose={() => setPanel(null)}>
-          <p>{t.resignConfirm(player)}</p>
+          <p>{t.resignConfirm(resigning)}</p>
           <button
             type="button"
             className="danger wide"
             onClick={() => {
-              act({ type: 'resign', player });
+              act({ type: 'resign', player: resigning });
               setPanel(null);
             }}
           >

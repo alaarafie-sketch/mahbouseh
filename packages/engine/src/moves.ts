@@ -203,3 +203,63 @@ export function legalNextMoves(
   return [...finishing, ...ordinary.filter((move) => move.die === highest)];
 }
 
+
+/** A complete turn: the moves in order, the board they lead to, and the ending if there is one. */
+export interface FullTurn {
+  readonly moves: readonly Move[];
+  readonly board: Board;
+  readonly ending: Ending | null;
+}
+
+/**
+ * Every legal way to play a whole roll, listed once per resulting board. It follows the same
+ * rules as legalNextMoves(), but is much faster when the whole turn is wanted at once, as it
+ * is for the computer opponent. Empty when there is nothing to play.
+ */
+export function legalTurns(board: Board, player: Player, dice: Dice, rules: HouseRules): FullTurn[] {
+  const [a, b] = dice;
+  const orders = a === b ? [[a, a, a, a]] : a > b ? [[a, b], [b, a]] : [[b, a], [a, b]];
+  const endings = new Map<string, FullTurn>();
+  /** Unfinished positions by number of dice used, in the order found: higher die first. */
+  const byDepth: Map<string, FullTurn>[] = [];
+  let longestEnding = 0;
+
+  for (const order of orders) {
+    let layer: FullTurn[] = [{ moves: [], board, ending: null }];
+    for (const [depth, die] of order.entries()) {
+      const found = (byDepth[depth] ??= new Map());
+      const next: FullTurn[] = [];
+      const seen = new Set<string>();
+      for (const from of layer) {
+        for (const move of movesForDie(from.board, player, die)) {
+          const reached = applyToBoard(from.board, player, move);
+          const key = boardKey(reached);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const ending = findEnding(reached, player, rules);
+          const turn: FullTurn = { moves: [...from.moves, move], board: reached, ending };
+          if (ending) {
+            longestEnding = Math.max(longestEnding, depth + 1);
+            if (!endings.has(key)) endings.set(key, turn);
+          } else {
+            next.push(turn);
+            if (!found.has(key)) found.set(key, turn);
+          }
+        }
+      }
+      if (next.length === 0) break;
+      layer = next;
+    }
+  }
+
+  let longest = byDepth.length;
+  while (longest > 0 && byDepth[longest - 1]!.size === 0) longest--;
+  let unfinished = longest > 0 && longest >= longestEnding ? [...byDepth[longest - 1]!.values()] : [];
+  if (longest === 1 && a !== b) {
+    // Only one die can be used, so it must be the higher playable one.
+    const all = [...unfinished, ...endings.values()];
+    const highest = Math.max(...all.map((turn) => turn.moves[0]!.die));
+    unfinished = unfinished.filter((turn) => turn.moves[0]!.die === highest);
+  }
+  return [...endings.values(), ...unfinished];
+}

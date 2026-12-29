@@ -29,23 +29,3 @@ export function Checker({ player, x, y, r, label, className, style }: Props) {
     </g>
   );
 }
-
-/** The brass clasp that holds a pinned checker down. */
-export function PinClasp({ x, y, r }: { x: number; y: number; r: number }) {
-  const bars = [-0.3, 0.3].map((offset) => {
-    const reach = Math.sqrt(0.94 - offset * offset) * r;
-    const at = x + offset * r;
-    return `M${at} ${y - reach}V${y + reach}`;
-  });
-  // Drawn twice: a dark edge first, so the brass stands out on ivory as well as on black.
-  return (
-    <g className="clasp" fill="none">
-      {(['clasp-edge', 'clasp-brass'] as const).map((layer, i) => (
-        <g key={layer} className={layer} strokeWidth={r * (i === 0 ? 0.24 : 0.13)}>
-          <circle cx={x} cy={y} r={r * 0.95} />
-          <path d={bars.join('')} />
-        </g>
-      ))}
-    </g>
-  );
-}

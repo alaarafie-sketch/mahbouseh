@@ -1,10 +1,15 @@
+import type { Level } from '@mahbouseh/ai';
 import type { Player, WinType } from '@mahbouseh/engine';
 
 export type Language = 'ar' | 'en';
 
 export interface Strings {
   title: string;
-  tagline: string;
+  opponent: string;
+  mode: { computer: string; 'two-players': string };
+  level: string;
+  levels: Record<Level, string>;
+  thinking: string;
   otherLanguage: string;
   player: Record<Player, string>;
   houseRules: string;
@@ -61,7 +66,11 @@ export interface Strings {
 
 const en: Strings = {
   title: 'Mahbouseh',
-  tagline: 'Two players, one phone',
+  opponent: 'Play against',
+  mode: { computer: 'The computer', 'two-players': 'A friend, here' },
+  level: 'Level',
+  levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+  thinking: 'The computer is playing',
   otherLanguage: 'العربية',
   player: { white: 'White', black: 'Black' },
   houseRules: 'House rules',
@@ -120,7 +129,11 @@ const en: Strings = {
 
 const ar: Strings = {
   title: 'محبوسة',
-  tagline: 'لاعبان على هاتف واحد',
+  opponent: 'العب ضد',
+  mode: { computer: 'الكمبيوتر', 'two-players': 'صديق على هذا الهاتف' },
+  level: 'المستوى',
+  levels: { easy: 'سهل', medium: 'متوسط', hard: 'صعب' },
+  thinking: 'الكمبيوتر يلعب',
   otherLanguage: 'English',
   player: { white: 'الأبيض', black: 'الأسود' },
   houseRules: 'قوانين اللعب',
@@ -178,6 +191,31 @@ const ar: Strings = {
 };
 
 export const STRINGS: Record<Language, Strings> = { ar, en };
+
+/** Against the computer the players are "you" (White) and the computer, which changes some sentences. */
+const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
+  en: {
+    player: { white: 'You', black: 'Computer' },
+    openingResult: (you, computer, starter) =>
+      `You ${you}, computer ${computer}. ${starter === 'white' ? 'You start.' : 'The computer starts.'}`,
+    yourTurn: () => 'Your turn to roll',
+    resignConfirm: () => 'Give up this game?',
+    gameWon: (player) => (player === 'white' ? 'You win the game' : 'The computer wins the game'),
+    matchWon: (player) => (player === 'white' ? 'You win the match' : 'The computer wins the match'),
+  },
+  ar: {
+    player: { white: 'أنت', black: 'الكمبيوتر' },
+    openingResult: (you, computer, starter) =>
+      `أنت ${you}، الكمبيوتر ${computer}. ${starter === 'white' ? 'أنت تبدأ.' : 'الكمبيوتر يبدأ.'}`,
+    yourTurn: () => 'دورك',
+    resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
+    gameWon: (player) => (player === 'white' ? 'فزت باللعبة' : 'فاز الكمبيوتر باللعبة'),
+    matchWon: (player) => (player === 'white' ? 'فزت بالبرتية' : 'فاز الكمبيوتر بالبرتية'),
+  },
+};
+
+export const stringsFor = (language: Language, againstComputer: boolean): Strings =>
+  againstComputer ? { ...STRINGS[language], ...AGAINST_COMPUTER[language] } : STRINGS[language];
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /** Arabic text uses the digits used in Syria (٠١٢٣). */

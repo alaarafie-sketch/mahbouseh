@@ -10,7 +10,7 @@ import {
 import { type Board as BoardState, type Player, isMotherPinned, opponentOf, pointAt, startPointOf } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
 import { boardLayout } from '../lib/layout.js';
-import { Checker, PinClasp } from './Checker.js';
+import { Checker } from './Checker.js';
 import { InlayPattern, Medallion } from './Inlay.js';
 
 export interface Travel {
@@ -114,7 +114,6 @@ export function Board({ board, viewer, mover, sources, selected, destinations, t
       pins.push(
         <g key={`pin-${point}`} data-pinned={point}>
           <Checker player={opponentOf(owner)} {...spot} r={radius} />
-          <PinClasp {...spot} r={radius} />
         </g>,
       );
     }

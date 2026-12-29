@@ -1,16 +1,22 @@
+import { LEVELS, type Level } from '@mahbouseh/ai';
 import { type HouseRules, HOUSE_RULE_OPTIONS } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
+import type { Mode } from '../lib/saved.js';
 import { InlayPattern, Medallion } from './Inlay.js';
 
 interface Props {
   rules: HouseRules;
   onRules: (rules: HouseRules) => void;
+  mode: Mode;
+  onMode: (mode: Mode) => void;
+  level: Level;
+  onLevel: (level: Level) => void;
   onStart: () => void;
   onResume: (() => void) | null;
   onSwitchLanguage: () => void;
 }
 
-export function SetupScreen({ rules, onRules, onStart, onResume, onSwitchLanguage }: Props) {
+export function SetupScreen({ rules, onRules, mode, onMode, level, onLevel, onStart, onResume, onSwitchLanguage }: Props) {
   const { t, n } = useI18n();
   return (
     <main className="setup">
@@ -32,12 +38,30 @@ export function SetupScreen({ rules, onRules, onStart, onResume, onSwitchLanguag
       </header>
       <div className="setup-body">
         <h1>{t.title}</h1>
-        <p className="tagline">{t.tagline}</p>
         {onResume && (
           <button type="button" className="secondary wide" onClick={onResume}>
             {t.resume}
           </button>
         )}
+        <Choice
+          name="mode"
+          label={t.opponent}
+          options={(['computer', 'two-players'] as const).map((v) => [v, t.mode[v]])}
+          value={mode}
+          onChange={onMode}
+        />
+        {mode === 'computer' && (
+          <Choice
+            name="level"
+            label={t.level}
+            options={LEVELS.map((v) => [v, t.levels[v]])}
+            value={level}
+            onChange={onLevel}
+          />
+        )}
+        <button type="button" className="primary wide" onClick={onStart}>
+          {t.start}
+        </button>
         <h2>{t.houseRules}</h2>
         <Choice
           name="matchTarget"
@@ -61,9 +85,6 @@ export function SetupScreen({ rules, onRules, onStart, onResume, onSwitchLanguag
           value={rules.motherPinnedWhileAtRisk}
           onChange={(motherPinnedWhileAtRisk) => onRules({ ...rules, motherPinnedWhileAtRisk })}
         />
-        <button type="button" className="primary wide" onClick={onStart}>
-          {t.start}
-        </button>
       </div>
     </main>
   );
