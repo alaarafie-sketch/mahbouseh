@@ -9,7 +9,9 @@
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "demo": "npm run --silent demo --workspace @mahbouseh/engine --"
+    "demo": "npm run --silent demo --workspace @mahbouseh/engine --",
+    "dev": "npm run dev --workspace @mahbouseh/web",
+    "build": "npm run build --workspace @mahbouseh/web"
   },
   "engines": {
     "node": ">=22"

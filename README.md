@@ -1,14 +1,20 @@
 # Mahbouseh (محبوسة)
 
-The full specification is in [SPEC.md](SPEC.md). Stage 1 (rules engine and tests) is done.
+**Play: https://alaarafie-sketch.github.io/mahbouseh/**
 
-## Try it
+The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1) and a
+playable board for two people on one device (stage 2).
+
+Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
+
+## Work on it
 
 You need [Node.js](https://nodejs.org) 22 or newer. In this folder:
 
 ```
 npm install        once
-npm test           all engine tests, about 35 seconds
+npm run dev        opens the site on this computer while you edit it
+npm test           all tests, about 35 seconds
 npm run demo       prints a full random game as text
 npm run demo 42    the same game every time, for seed 42
 ```
@@ -31,6 +37,12 @@ Answers given on points the spec left open. These add to SPEC.md section 2.
 ## Layout
 
 ```
+apps/web/src
+  components/            screens, board, checkers, dice
+  i18n/strings.ts        all wording, Arabic and English
+  i18n/roll-names.ts     traditional roll names, to be checked
+  lib/                   board layout, where a checker can go, saving
+  platform/              dice and storage, kept separate for a future native app
 packages/engine/src
   rules.ts     house rules: options, defaults and validation, all in one place
   board.ts     points, pinning, race distance
