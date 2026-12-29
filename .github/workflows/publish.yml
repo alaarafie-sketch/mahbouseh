@@ -27,7 +27,7 @@ jobs:
       - run: npm run build
         env:
           # The address of the online rooms on Cloudflare. "off" hides online play.
-          VITE_SERVER: "off"
+          VITE_SERVER: https://mahbouseh.alaa-rafie.workers.dev
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist

@@ -1,6 +1,7 @@
 # Mahbouseh (محبوسة)
 
 **Play: https://alaarafie-sketch.github.io/mahbouseh/**
+(also at https://mahbouseh.alaa-rafie.workers.dev/)
 
 The full specification is in [SPEC.md](SPEC.md). Done so far: the rules engine (stage 1), a
 playable board for two people on one device (stage 2), the computer opponent (stage 3) and online
@@ -74,9 +75,8 @@ with the rules engine. Devices only send what the player wants to do.
 
 `wrangler.jsonc` lets one Cloudflare Worker serve the site and the rooms together. In Cloudflare,
 connect this repository with build command `npm run build` and deploy command `npx wrangler deploy`.
-The copy on GitHub Pages can use the same rooms: set `VITE_SERVER` in
-`.github/workflows/publish.yml` to the address of the Worker. While it is `"off"`, that copy does not
-offer online play.
+The copy on GitHub Pages uses the same rooms, at the address given by `VITE_SERVER` in
+`.github/workflows/publish.yml`. Setting it to `"off"` hides online play there.
 
 ## Layout
 
