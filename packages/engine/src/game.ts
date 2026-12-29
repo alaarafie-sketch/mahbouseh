@@ -35,6 +35,8 @@ export interface Game {
   readonly board: Board;
   /** null while waiting for the player to roll. */
   readonly turn: Turn | null;
+  /** The other player's turn just finished, so it can be shown again. Absent before the first one. */
+  readonly lastTurn?: Turn;
   readonly outcome: Outcome | null;
 }
 
@@ -109,11 +111,11 @@ export function undoMove(game: Game): Game {
 
 /** "Done", or passing when there is nothing to play. */
 export function endTurn(game: Game): Game {
-  requireTurn(game);
+  const lastTurn = requireTurn(game);
   if (legalMoves(game).length > 0) {
     throw new RuleError('moves-remaining', 'There are still dice to play');
   }
-  return { ...game, player: opponentOf(game.player), turn: null };
+  return { ...game, player: opponentOf(game.player), turn: null, lastTurn };
 }
 
 /** Either player may resign at any time, whoever's turn it is. */

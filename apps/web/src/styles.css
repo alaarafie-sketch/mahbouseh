@@ -137,6 +137,9 @@ button:disabled { cursor: default; opacity: 0.42; }
 .opening > button { flex: none; min-width: 140px; }
 .opening-dice { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .opening-dice .die { width: 32px; flex: none; }
+.controls > .spacer { min-width: 84px; }
+.opening-buttons { display: flex; gap: 8px; flex: none; }
+.urged .primary:not(:disabled) { animation: urge 0.7s ease-in-out infinite alternate; }
 .roll { flex: 1; display: grid; justify-items: center; gap: 3px; text-align: center; }
 .roll-line { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
 .roll p { font-size: 14px; color: var(--quiet); }
@@ -236,7 +239,9 @@ button:disabled { cursor: default; opacity: 0.42; }
   .dice .die { width: clamp(30px, 6vh, 56px); }
   .opening { flex-direction: column; }
   .opening p { text-align: center; }
-  .opening > button { width: 100%; flex: none; }
+  .opening > button, .opening-buttons { width: 100%; flex: none; }
+  .opening-buttons button { flex: 1; }
+  .controls > .spacer { display: none; }
   .player-name span { white-space: nowrap; }
   .player-bar { flex-wrap: wrap; row-gap: 4px; }
   .mother-badge { order: 1; flex-basis: 100%; }
@@ -256,6 +261,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 
 @keyframes travel { from { transform: translate(var(--dx), var(--dy)); } }
 @keyframes burst { from { opacity: 0.95; transform: scale(0.7); } to { opacity: 0; transform: scale(2.3); } }
+@keyframes urge { from { box-shadow: 0 0 0 0 var(--brass); } to { box-shadow: 0 0 0 5px var(--brass); } }
 @keyframes settle { from { opacity: 0.15; } }
 @keyframes tumble { from { transform: translateY(-14px) rotate(-200deg) scale(0.6); opacity: 0; } }
 @keyframes beckon { from { opacity: 0.55; } }

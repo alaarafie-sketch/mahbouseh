@@ -1,16 +1,18 @@
 import { DurableObject } from 'cloudflare:workers';
-import { type Player, RuleError } from '@mahbouseh/engine';
+import { type Player, RuleError, opponentOf } from '@mahbouseh/engine';
 import {
   type CreateRequest,
   type Room,
   type RoomPreview,
   type RoomView,
   type ServerMessage,
+  NUDGE_REST,
   PING,
   PONG,
   SILENCE_LIMIT,
   applyIntent,
   createRoom,
+  isWaitingFor,
   joinRoom,
   previewOf,
   readClientMessage,
@@ -27,6 +29,8 @@ const MAX_STRANGERS = 5;
 interface Attachment {
   readonly player: Player | null;
   readonly since: number;
+  /** When this player last reminded the other. */
+  readonly nudged?: number;
   /** Set when the connection ends, because it can still be listed for a moment. */
   readonly closed?: boolean;
 }
@@ -85,6 +89,8 @@ export class RoomObject extends DurableObject<Env> {
     if (!this.stored || !player) return refuse(socket, 'missing');
     if (message.type === 'presence') return send(socket, { type: 'presence', online: this.online() });
 
+    if (message.type === 'nudge') return this.nudge(socket, player, this.stored.room);
+
     try {
       this.save(applyIntent(this.stored.room, player, message.intent, rollDie));
     } catch (error) {
@@ -132,6 +138,18 @@ export class RoomObject extends DurableObject<Env> {
     attach(socket, { player, since: Date.now() });
     this.save(room);
     this.tellEveryone(socket, 0);
+  }
+
+  /** Passes a reminder on, unless it is not the other player's turn or the last one was just now. */
+  private nudge(socket: WebSocket, player: Player, room: Room): void {
+    const attachment = attachmentOf(socket);
+    // A little less than the devices wait, so that a slow connection never swallows one.
+    if (Date.now() - (attachment.nudged ?? 0) < NUDGE_REST * 0.8) return;
+    if (!isWaitingFor(room, opponentOf(player))) return;
+    attach(socket, { ...attachment, nudged: Date.now() });
+    for (const other of this.ctx.getWebSockets()) {
+      if (attachmentOf(other).player === opponentOf(player)) send(other, { type: 'nudge' });
+    }
   }
 
   private goodbye(socket: WebSocket): void {

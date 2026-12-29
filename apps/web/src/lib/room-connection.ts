@@ -18,6 +18,8 @@ export interface RoomSnapshot {
   readonly view: RoomView | null;
   /** Waiting for the server to answer something that cannot be shown early, such as a roll. */
   readonly waiting: boolean;
+  /** How many times the opponent has reminded this player. */
+  readonly nudges: number;
 }
 
 interface Options {
@@ -43,6 +45,7 @@ export class RoomConnection {
   private confirmed: RoomView | null = null;
   private pending: { id: number; intent: Intent }[] = [];
   private lastId = 0;
+  private nudges = 0;
   private failures = 0;
   private ended = false;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +63,11 @@ export class RoomConnection {
     this.pending.push({ id, intent });
     this.transmit({ type: 'intent', id, intent });
     this.report();
+  }
+
+  /** Reminds the opponent that it is their turn. */
+  nudge(): void {
+    if (this.connected) this.transmit({ type: 'nudge' });
   }
 
   /** Call when the phone wakes or the network returns: finds out now, not at the next ping. */
@@ -118,6 +126,9 @@ export class RoomConnection {
       case 'presence':
         if (this.confirmed) this.confirmed = { ...this.confirmed, online: message.online };
         break;
+      case 'nudge':
+        this.nudges++;
+        break;
       case 'refused':
         this.refused = message.reason;
         this.drop();
@@ -153,7 +164,7 @@ export class RoomConnection {
   private report(): void {
     if (this.ended) return;
     const { view, waiting } = withPending(this.confirmed, this.pending.map(({ intent }) => intent));
-    this.options.onChange({ connected: this.connected, refused: this.refused, view, waiting });
+    this.options.onChange({ connected: this.connected, refused: this.refused, view, waiting, nudges: this.nudges });
   }
 }
 

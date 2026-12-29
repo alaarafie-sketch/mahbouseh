@@ -2,7 +2,7 @@
  * The sounds of the game. They are made on the spot from short bursts of noise and plucked
  * tones, so there is nothing to download, nothing to license, and they work offline.
  */
-export const SOUNDS = ['dice', 'move', 'pin', 'off', 'turn', 'win', 'lose'] as const;
+export const SOUNDS = ['dice', 'move', 'pin', 'off', 'turn', 'nudge', 'win', 'lose'] as const;
 export type Sound = (typeof SOUNDS)[number];
 
 let context: AudioContext | null = null;
@@ -53,6 +53,12 @@ export function writeSound(audio: BaseAudioContext, sound: Sound, at: number): v
     case 'turn':
       pluck(at, 440, 0.16);
       pluck(at + 0.13, 587.33, 0.16);
+      break;
+    case 'nudge':
+      // A knock on the door, then a call.
+      for (const time of [0, 0.16, 0.32]) knock(at + time, 700, 0.75);
+      pluck(at + 0.52, 587.33, 0.24);
+      pluck(at + 0.66, 440, 0.24);
       break;
     case 'win':
       // Up the Hijaz scale from D.

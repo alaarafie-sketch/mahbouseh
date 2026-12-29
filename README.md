@@ -68,6 +68,8 @@ with the rules engine. Devices only send what the player wants to do.
   restart in the middle of a turn loses nothing.
 - A player who is silent for 40 seconds is shown as disconnected. If they had no legal move, the
   other device passes for them.
+- After 5 seconds of waiting, a player can press Remind. It plays a sound on the other player's
+  device, at most once every 10 seconds, and only if the game is open there.
 - The next game, or a rematch, starts when both players have asked for it.
 - One device can have several matches open, listed on the first screen. Each has its own background
   colour and inlay (four looks, in `Inlay.tsx` and `styles.css`), given out on that device only.

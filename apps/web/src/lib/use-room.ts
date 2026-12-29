@@ -6,11 +6,12 @@ import { RoomConnection, type RoomSnapshot } from './room-connection.js';
 import type { SavedSeat } from './seats.js';
 import type { Table } from './table.js';
 
-const CONNECTING: RoomSnapshot = { connected: false, refused: null, view: null, waiting: false };
+const CONNECTING: RoomSnapshot = { connected: false, refused: null, view: null, waiting: false, nudges: 0 };
 
 export interface RoomSession {
   readonly snapshot: RoomSnapshot;
   readonly send: (intent: Intent) => void;
+  readonly nudge: () => void;
   /** Connects again after the seat was taken over by another tab. */
   readonly reopen: () => void;
 }
@@ -40,12 +41,13 @@ export function useRoom({ code, token }: SavedSeat, name: string | undefined): R
     };
   }, [code, token, opened]);
   const send = useCallback((intent: Intent) => connection.current?.send(intent), []);
+  const nudge = useCallback(() => connection.current?.nudge(), []);
   const reopen = useCallback(() => setOpened((count) => count + 1), []);
-  return { snapshot, send, reopen };
+  return { snapshot, send, nudge, reopen };
 }
 
 /** Turns a joined room into something the game screen can use. */
-export function useOnlineTable({ snapshot, send }: RoomSession, onLeave: () => void): Table | null {
+export function useOnlineTable({ snapshot, send, nudge }: RoomSession, onLeave: () => void): Table | null {
   return useMemo(() => {
     const { view, connected, waiting } = snapshot;
     if (!view) return null;
@@ -68,7 +70,9 @@ export function useOnlineTable({ snapshot, send }: RoomSession, onLeave: () => v
         opponentConnected: view.online[opponentOf(you)],
         opening: view.opening,
         goingOn: view.ready,
+        nudges: snapshot.nudges,
+        nudge,
       },
     };
-  }, [snapshot, send, onLeave]);
+  }, [snapshot, send, nudge, onLeave]);
 }

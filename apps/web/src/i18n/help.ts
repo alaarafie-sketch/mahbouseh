@@ -87,6 +87,8 @@ const en: HelpText = {
     lines: [
       'Checkers with a turquoise ring can move. Tap one, then tap where it should land, or drag it there.',
       'You can undo until you press Done. The dice cannot be rolled again.',
+      'Before your first move, Replay shows your opponent’s last turn again.',
+      'Online, if your friend is slow or forgot to press Done, press Remind to play a sound on their phone.',
       'Race is the total distance your checkers still have to travel.',
     ],
   },
@@ -165,6 +167,8 @@ const ar: HelpText = {
     lines: [
       'الأحجار التي حولها حلقة فيروزية يمكنها أن تتحرك. المس الحجر ثم مكان النزول، أو اسحبه إليه.',
       'يمكنك التراجع قبل أن تضغط «تم». أما الزهر فلا يُعاد رميه.',
+      'قبل أول نقلة لك، اضغط «عرض النقلة» لترى آخر دور لخصمك من جديد.',
+      'عبر الإنترنت، إذا تأخر صديقك أو نسي أن يضغط «تم»، اضغط «تذكير» ليصدر صوت على هاتفه.',
       'المسافة هي مجموع ما بقي على أحجارك أن تقطعه.',
     ],
   },

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { HELP } from '../src/i18n/help.js';
 import { STRINGS } from '../src/i18n/strings.js';
 import { happeningBetween } from '../src/lib/events.js';
+import { boardsOf } from '../src/lib/use-replay.js';
 
 const step = (match: Match, action: MatchAction) => ({ before: match, after: applyAction(match, action) });
 const started = step(createMatch(DEFAULT_HOUSE_RULES), { type: 'opening-roll', white: 5, black: 2 });
@@ -44,6 +45,16 @@ describe('what is heard when the match changes', () => {
     expect(heard(over, 'black')?.sound).toBe('win');
     expect(heard(over, 'white')?.sound).toBe('lose');
   });
+});
+
+test('a replay goes from the board before the turn to the board after it, move by move', () => {
+  let match = position({ 24: 1, 13: 2 }, { 1: 5, 20: 1, 7: 2 }, [4, 1]);
+  const before = match.game!.board;
+  match = applyAction(match, { type: 'move', player: 'white', from: 24, die: 4 });
+  const between = match.game!.board;
+  match = applyAction(match, { type: 'move', player: 'white', from: 13, die: 1 });
+  match = applyAction(match, { type: 'end-turn', player: 'white' });
+  expect(boardsOf(match.game!.lastTurn!, 'white')).toEqual([before, between, match.game!.board]);
 });
 
 describe('wording', () => {

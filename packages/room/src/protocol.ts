@@ -16,6 +16,9 @@ export const PING_INTERVAL = 15_000;
 /** A player not heard from for this long is shown as disconnected. */
 export const SILENCE_LIMIT = 40_000;
 
+/** How soon a player may remind the other one again. */
+export const NUDGE_REST = 10_000;
+
 /** What a player wants to do. Dice are never part of it: the server rolls them. */
 export type Intent =
   | { readonly type: 'roll' }
@@ -32,6 +35,8 @@ export type ClientMessage =
   /** Always first. The private token proves who this is. The name is only needed to join. */
   | { readonly type: 'hello'; readonly token: string; readonly name?: string }
   | { readonly type: 'intent'; readonly id: number; readonly intent: Intent }
+  /** Reminds the other player that it is their turn. */
+  | { readonly type: 'nudge' }
   /** Asks who is connected. */
   | { readonly type: 'presence' };
 
@@ -56,6 +61,8 @@ export type ServerMessage =
   | { readonly type: 'state'; readonly view: RoomView; readonly ack: number }
   | { readonly type: 'rejected'; readonly id: number; readonly view: RoomView }
   | { readonly type: 'presence'; readonly online: RoomView['online'] }
+  /** The other player is waiting for you. */
+  | { readonly type: 'nudge' }
   | { readonly type: 'refused'; readonly reason: Refusal };
 
 /** What anyone with the link may see before joining. */
@@ -113,7 +120,8 @@ export function readClientMessage(text: unknown): ClientMessage | null {
       return typeof name === 'string' ? { type: 'hello', token, name } : { type: 'hello', token };
     }
     case 'presence':
-      return { type: 'presence' };
+    case 'nudge':
+      return { type: value.type };
     case 'intent': {
       const intent = readIntent(value.intent);
       return intent && isCount(value.id) ? { type: 'intent', id: value.id, intent } : null;

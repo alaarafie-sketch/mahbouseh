@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Level } from '@mahbouseh/ai';
 import { type Match, type Player, initialBoard, legalMoves, mustPass, opponentOf, pointsFor } from '@mahbouseh/engine';
+import { NUDGE_REST } from '@mahbouseh/room';
 import { useI18n } from '../i18n/context.js';
 import { rollName } from '../i18n/roll-names.js';
 import { destinationsFrom } from '../lib/destinations.js';
 import { announce, happeningBetween } from '../lib/events.js';
 import { useSettings } from '../lib/settings.js';
 import { type Table, latestTravel } from '../lib/table.js';
+import { useReplay } from '../lib/use-replay.js';
 import { useComputer } from '../lib/use-local-table.js';
 import { Board, type Travel } from './Board.js';
 import { CAN_VIBRATE } from '../platform/vibration.js';
@@ -31,6 +33,8 @@ const PASS_FOR_OPPONENT_DELAY = 4500;
 const RESULT_DELAY = 900;
 /** Seconds a checker travels before it lands, as in styles.css. */
 const LANDING = 0.26;
+/** The opponent gets this long before they can be reminded. */
+const PATIENCE = 5000;
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
@@ -51,7 +55,9 @@ export function GameScreen(props: Props) {
   const viewer = seat ?? (preferences.flipBoard ? player : 'white');
   const passing = game !== null && mustPass(game);
   const resigning = seat ?? player;
-  const canAct = table.ready && !opponentTurn;
+  const replay = useReplay(match, LANDING, preferences);
+  const { frame } = replay;
+  const canAct = table.ready && !opponentTurn && !frame;
 
   // Show moves made by the computer or an online opponent travelling to where they landed.
   const [burst, setBurst] = useState<number | null>(null);
@@ -81,6 +87,45 @@ export function GameScreen(props: Props) {
     openingHeard.current = openingDice;
   }, [openingDice]);
 
+  // Reminding the opponent, and being reminded.
+  const [patient, setPatient] = useState(false);
+  const [resting, setResting] = useState(false);
+  const [nudgedIn, setNudgedIn] = useState<Match | null>(null);
+  useEffect(() => {
+    setPatient(false);
+    const timer = setTimeout(() => setPatient(true), PATIENCE);
+    return () => clearTimeout(timer);
+  }, [match, openingDice, seat && online?.goingOn[seat]]);
+  useEffect(() => {
+    if (!resting) return;
+    const timer = setTimeout(() => setResting(false), NUDGE_REST);
+    return () => clearTimeout(timer);
+  }, [resting]);
+  const nudges = online?.nudges ?? 0;
+  const nudgesHeard = useRef(nudges);
+  useEffect(() => {
+    if (nudges > nudgesHeard.current) {
+      announce({ sound: 'nudge', pinnedAt: null }, preferences, 0);
+      setNudgedIn(match);
+    }
+    nudgesHeard.current = nudges;
+  }, [nudges]);
+  // It stays until this player does something, so it is still there when they pick the phone up.
+  const nudged = nudgedIn === match;
+  const nudgeButton = online && (
+    <button
+      type="button"
+      className="secondary nudge"
+      disabled={!patient || resting || !table.ready || !online.opponentConnected}
+      onClick={() => {
+        online.nudge();
+        setResting(true);
+      }}
+    >
+      {resting ? t.nudgeSent : t.nudge}
+    </button>
+  );
+
   const sources = useMemo(
     () => (game && canAct ? [...new Set(legalMoves(game).map((move) => move.from))] : []),
     [game, canAct],
@@ -95,6 +140,7 @@ export function GameScreen(props: Props) {
 
   const act = (step: () => void) => {
     step();
+    setNudgedIn(null);
     setPicked(null);
     setTravel(null);
   };
@@ -107,14 +153,15 @@ export function GameScreen(props: Props) {
   };
 
   // With nothing to play, show the message for a moment, then pass by itself.
+  const replaying = frame !== null;
   const pass = useRef(table.pass);
   pass.current = table.pass;
   const passDelay = online && opponentTurn ? PASS_FOR_OPPONENT_DELAY : PASS_DELAY;
   useEffect(() => {
-    if (!passing || !table.ready) return;
+    if (!passing || !table.ready || replaying) return;
     const timer = setTimeout(() => pass.current(), passDelay);
     return () => clearTimeout(timer);
-  }, [passing, passDelay, table.ready, match]);
+  }, [passing, passDelay, table.ready, match, replaying]);
 
   useComputer(table, computerLevel, panel !== null);
 
@@ -148,12 +195,38 @@ export function GameScreen(props: Props) {
             {online ? t.rollOwnDie : t.rollToStart}
           </button>
         )}
+        {waiting && nudgeButton}
       </div>
     );
   };
 
+  const replayButton = (
+    <button type="button" className="secondary" onClick={replay.start}>
+      {t.replay}
+    </button>
+  );
+
+  const replayControls = ({ turn, player }: NonNullable<typeof frame>) => (
+    <div className="controls">
+      <span className="spacer" />
+      <div className="roll">
+        <div className="roll-line">
+          <TurnDice turn={turn} player={player} />
+          <span className="roll-name" lang="ar">
+            {rollName(turn.dice)}
+          </span>
+        </div>
+        <p role="status">{turn.maxDice === 0 ? t.noMove : t.lastMoveOf(player)}</p>
+      </div>
+      <button type="button" className="secondary" onClick={replay.stop}>
+        {t.skip}
+      </button>
+    </div>
+  );
+
   const controls = () => {
     if (!game) return startControls();
+    if (frame) return replayControls(frame);
     if (outcome) {
       return (
         <div className="controls opening">
@@ -176,10 +249,15 @@ export function GameScreen(props: Props) {
           ) : (
             <p role="status">{opponentTurn ? t.opponentTurn : t.yourTurn(player)}</p>
           )}
-          {!opponentTurn && (
-            <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.roll)}>
-              {t.roll}
-            </button>
+          {opponentTurn ? (
+            nudgeButton
+          ) : (
+            <div className="opening-buttons">
+              {replay.available && replayButton}
+              <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.roll)}>
+                {t.roll}
+              </button>
+            </div>
           )}
         </div>
       );
@@ -187,9 +265,13 @@ export function GameScreen(props: Props) {
     const hint = passing ? t.noMove : opponentTurn ? t.opponentTurn : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
     return (
       <div className="controls">
-        <button type="button" className="secondary" disabled={!canAct || turn.moves.length === 0} onClick={() => act(table.undo)}>
-          {t.undo}
-        </button>
+        {!opponentTurn && turn.moves.length === 0 && replay.available ? (
+          replayButton
+        ) : (
+          <button type="button" className="secondary" disabled={!canAct || turn.moves.length === 0} onClick={() => act(table.undo)}>
+            {t.undo}
+          </button>
+        )}
         <div className="roll">
           <div className="roll-line">
             <TurnDice key={`${match.gameNumber}-${player}-${turn.dice.join('')}`} turn={turn} player={player} />
@@ -201,14 +283,19 @@ export function GameScreen(props: Props) {
             {hint}
           </p>
         </div>
-        <button type="button" className="primary" disabled={!turnFinished} onClick={() => act(table.endTurn)}>
-          {t.done}
-        </button>
+        {opponentTurn && nudgeButton ? (
+          nudgeButton
+        ) : (
+          <button type="button" className="primary" disabled={!turnFinished} onClick={() => act(table.endTurn)}>
+            {t.done}
+          </button>
+        )}
       </div>
     );
   };
 
   const trouble = online && (!online.connected ? t.reconnecting : !online.opponentConnected ? t.opponentOffline : null);
+  const notice = trouble ?? (nudged && !opponentTurn ? t.nudged : null);
 
   const bar = (who: typeof player) => (
     <PlayerBar match={match} player={who} canBearOff={who === player && canBearOff} onBearOff={() => moveTo('off', false)} />
@@ -217,9 +304,9 @@ export function GameScreen(props: Props) {
   return (
     <main className="game">
       <header className="top-line">
-        {trouble ? (
+        {notice ? (
           <p className="trouble" role="status">
-            {trouble}
+            {notice}
           </p>
         ) : (
           <h1>{t.title}</h1>
@@ -231,19 +318,19 @@ export function GameScreen(props: Props) {
       <div className="opponent">{bar(opponentOf(viewer))}</div>
       <div className="board-area" key={viewer}>
         <Board
-          board={game?.board ?? START_BOARD}
+          board={frame?.board ?? game?.board ?? START_BOARD}
           viewer={viewer}
-          mover={player}
+          mover={frame?.player ?? player}
           sources={sources}
           selected={selected}
           destinations={targets}
-          travel={travel}
-          burst={burst}
+          travel={frame ? frame.travel : travel}
+          burst={frame ? frame.burst : burst}
           onSelect={setPicked}
           onMove={moveTo}
         />
       </div>
-      <div className="control-area">{controls()}</div>
+      <div className={`control-area ${nudged && !frame ? 'urged' : ''}`}>{controls()}</div>
       <div className="self">{bar(viewer)}</div>
 
       {panel === 'menu' && (
@@ -314,7 +401,7 @@ export function GameScreen(props: Props) {
           </button>
         </Sheet>
       )}
-      {outcome && resultShown && panel === null && <Result table={table} onHide={() => setResultShown(false)} />}
+      {outcome && resultShown && panel === null && <Result table={table} nudgeButton={nudgeButton} onHide={() => setResultShown(false)} />}
     </main>
   );
 }
@@ -325,7 +412,7 @@ const isUntouched = ({ game }: Match): boolean =>
 const isStart = (board: typeof START_BOARD): boolean =>
   board.points[0]!.count === 15 && board.points[23]!.count === 15;
 
-function Result({ table, onHide }: { table: Table; onHide: () => void }) {
+function Result({ table, nudgeButton, onHide }: { table: Table; nudgeButton: ReactNode; onHide: () => void }) {
   const { t, n } = useI18n();
   const { match, seat, online } = table;
   // Online, both players have to ask before play goes on.
@@ -359,9 +446,13 @@ function Result({ table, onHide }: { table: Table; onHide: () => void }) {
       {(waiting || goingOn(seat && opponentOf(seat))) && (
         <p role="status">{waiting ? t.waitingForOpponent : t.opponentReady}</p>
       )}
-      <button type="button" className="primary wide" disabled={waiting || !table.ready} onClick={table.goOn}>
-        {match.winner ? t.rematch : t.nextGame}
-      </button>
+      {waiting ? (
+        nudgeButton
+      ) : (
+        <button type="button" className="primary wide" disabled={!table.ready} onClick={table.goOn}>
+          {match.winner ? t.rematch : t.nextGame}
+        </button>
+      )}
       {match.winner && (
         <button type="button" className="secondary wide" onClick={table.leave}>
           {online ? t.leaveRoom : t.changeRules}

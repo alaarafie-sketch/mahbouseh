@@ -1,4 +1,4 @@
-import type { Match, Player } from '@mahbouseh/engine';
+import type { Board, Match, Move, Player } from '@mahbouseh/engine';
 import { type Sound, playSound } from '../platform/sound.js';
 import { vibrate } from '../platform/vibration.js';
 
@@ -22,7 +22,8 @@ export function happeningBetween(before: Match, after: Match, seat: Player | nul
   if (is.outcome) {
     if (was.outcome) return null;
     const lost = is.outcome.kind === 'draw' || (seat !== null && is.outcome.winner !== seat);
-    return { sound: lost ? 'lose' : 'win', pinnedAt: newPin(before, after) };
+    const last = is.outcome.resigned ? undefined : is.turn?.moves.at(-1);
+    return { sound: lost ? 'lose' : 'win', pinnedAt: last ? happeningOf(last, was.board, is.board).pinnedAt : null };
   }
   if (is.player !== was.player) {
     // Only worth a sound when the turn comes to this device from someone else.
@@ -32,16 +33,14 @@ export function happeningBetween(before: Match, after: Match, seat: Player | nul
   const played = is.turn?.moves.length ?? 0;
   const playedBefore = was.turn?.moves.length ?? 0;
   if (played === playedBefore) return null;
-  const pinnedAt = played > playedBefore ? newPin(before, after) : null;
-  if (pinnedAt !== null) return { sound: 'pin', pinnedAt };
-  return quiet(played > playedBefore && is.turn!.moves.at(-1)!.to === 'off' ? 'off' : 'move');
+  return played > playedBefore ? happeningOf(is.turn!.moves.at(-1)!, was.board, is.board) : quiet('move');
 }
 
-function newPin(before: Match, after: Match): number | null {
-  const last = after.game?.turn?.moves.at(-1)?.to;
-  if (typeof last !== 'number') return null;
-  const pinned = ({ game }: Match) => game?.board.points[last - 1]?.pinned ?? false;
-  return pinned(after) && !pinned(before) ? last : null;
+/** What one move sounds like. */
+export function happeningOf({ to }: Pick<Move, 'to'>, before: Board, after: Board): Happening {
+  if (to === 'off') return { sound: 'off', pinnedAt: null };
+  const pins = after.points[to - 1]!.pinned && !before.points[to - 1]!.pinned;
+  return pins ? { sound: 'pin', pinnedAt: to } : { sound: 'move', pinnedAt: null };
 }
 
 const BUZZ: Partial<Record<Sound, number | number[]>> = {
@@ -50,6 +49,7 @@ const BUZZ: Partial<Record<Sound, number | number[]>> = {
   off: 10,
   pin: [35, 45, 60],
   turn: [25, 60, 25],
+  nudge: [80, 80, 80, 80, 80, 160, 200],
   win: [40, 60, 40, 60, 120],
   lose: 120,
 };

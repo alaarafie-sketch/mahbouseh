@@ -1,7 +1,7 @@
 import { type Die, DEFAULT_HOUSE_RULES, RuleError, createBoard, createGame, legalMoves, mustPass } from '@mahbouseh/engine';
 import { describe, expect, test } from 'vitest';
 import {
-  type Room, applyIntent, createRoom, joinRoom, previewOf, readClientMessage, readCode,
+  type Room, applyIntent, createRoom, isWaitingFor, joinRoom, previewOf, readClientMessage, readCode,
   readCreateRequest, readName, seatOf, viewFor,
 } from '../src/index.js';
 
@@ -92,6 +92,17 @@ describe('playing', () => {
       expect(() => applyIntent(passed, player, { type: 'pass' }, noDice)).toThrow();
     }
   });
+});
+
+test('a reminder is only for the player everyone is waiting for', () => {
+  const both = (from: Room) => (['white', 'black'] as const).map((player) => isWaitingFor(from, player));
+  expect(both(createRoom('ACDEF', DEFAULT_HOUSE_RULES, HOST))).toEqual([false, false]);
+  expect(both(room())).toEqual([false, false]);
+  expect(both(applyIntent(room(), 'white', { type: 'roll' }, dice(5)))).toEqual([false, true]);
+  expect(both(started())).toEqual([true, false]);
+  const over = applyIntent(started(), 'black', { type: 'resign', game: 1 }, noDice);
+  expect(both(over)).toEqual([false, false]);
+  expect(both(applyIntent(over, 'white', { type: 'ready', game: 1 }, noDice))).toEqual([false, true]);
 });
 
 describe('after a game', () => {

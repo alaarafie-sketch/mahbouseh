@@ -32,6 +32,10 @@ export interface OnlineDetails {
   readonly opening: Readonly<Record<Player, Die | null>>;
   /** Who has asked to go on after the game. */
   readonly goingOn: Readonly<Record<Player, boolean>>;
+  /** Counts the reminders from the opponent. */
+  readonly nudges: number;
+  /** Reminds the opponent that it is their turn. */
+  readonly nudge: () => void;
 }
 
 /**

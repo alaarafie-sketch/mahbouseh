@@ -6,12 +6,16 @@ import {
   type MatchAction,
   RuleError,
   applyAction,
+  applyToBoard,
   createBoard,
+  createGame,
   createMatch,
   endTurn,
   isHouseRules,
   mustPass,
+  playMove,
   resignGame,
+  rollDice,
   undoMove,
 } from '../src/index.js';
 import { legal, matchAt, play, position, rulesWith } from './helpers.js';
@@ -221,4 +225,14 @@ describe('turns', () => {
       errorCode(() => createBoard({ white: { 5: 2 }, black: { 5: 2 }, onTop: { 5: 'white' } })),
     ).toBe('invalid-board');
   });
+});
+
+test('the turn just finished is kept with the game, so it can be shown again', () => {
+  let game = rollDice(createGame(DEFAULT_HOUSE_RULES, 'white'), [6, 4]);
+  expect(game.lastTurn).toBeUndefined();
+  game = playMove(playMove(game, { from: 24, die: 6 }), { from: 24, die: 4 });
+  const { turn } = game;
+  game = endTurn(game);
+  expect(game.lastTurn).toEqual(turn);
+  expect(game.lastTurn!.moves.reduce((board, move) => applyToBoard(board, 'white', move), game.lastTurn!.boardBefore)).toEqual(game.board);
 });

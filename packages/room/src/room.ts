@@ -13,6 +13,7 @@ import {
   applyAction,
   createMatch,
   mustPass,
+  opponentOf,
 } from '@mahbouseh/engine';
 import type { Intent, RoomPreview, RoomView } from './protocol.js';
 
@@ -99,6 +100,16 @@ export function applyIntent(room: Room, player: Player, intent: Intent, rollDie:
     case 'ready':
       return markReady(room, player, intent.game);
   }
+}
+
+/** Can nothing happen until this player does something? Only then may the other one remind them. */
+export function isWaitingFor(room: Room, player: Player): boolean {
+  const { match, opening, ready } = room;
+  const other = opponentOf(player);
+  if (!room.seats.black) return false;
+  if (!match.game) return opening[other] !== null && opening[player] === null;
+  if (match.game.outcome) return ready[other] && !ready[player];
+  return match.game.player === player;
 }
 
 /** Before the first game each player rolls one die. A tie clears both, to roll again. */

@@ -44,6 +44,22 @@ test('two players complete a match, a third is told the room is full, and a rema
   expect(everything).not.toContain(token('b'));
 });
 
+test('a reminder reaches only the player whose turn it is, and not too often', { timeout: 30_000 }, async () => {
+  const code = await newCode();
+  const white = await Device.open(code, { token: token('a') });
+  const black = await Device.open(code, { token: token('b'), name: 'Lina' });
+  await white.until(() => white.view?.names.black && black.view);
+  await playUntil({ white, black }, (match) => match.game?.player === 'white');
+  const nudges = (device: Device) => device.messages.filter(({ type }) => type === 'nudge').length;
+  const before = JSON.stringify(white.view);
+  for (const device of [white, black, black]) device.raw('{"type":"nudge"}');
+  await white.until(() => nudges(white));
+  await black.ask({ type: 'undo' });
+  await white.ask({ type: 'undo' });
+  expect([nudges(white), nudges(black)]).toEqual([1, 0]);
+  expect(JSON.stringify(white.view)).toBe(before);
+});
+
 test('cheating is refused and changes nothing', { timeout: 30_000 }, async () => {
   const code = await newCode();
   const white = await Device.open(code, { token: token('a') });

@@ -99,6 +99,14 @@ export interface Strings {
   installHelp: string;
   install: string;
   installFromShareMenu: string;
+  replay: string;
+  skip: string;
+  /** Shown while the last turn of this player is played again. */
+  lastMoveOf: (player: Player) => string;
+  /** The button that reminds the opponent, and what they see. */
+  nudge: string;
+  nudgeSent: string;
+  nudged: string;
 }
 
 /** Keeps a name or code in its own reading direction inside a sentence of the other language. */
@@ -197,6 +205,12 @@ const en: Strings = {
   home: 'Back to the start',
   leaveRoom: 'Leave the room',
   leaveRoomHelp: 'Your place is kept for 24 hours. You can return from the first screen.',
+  replay: 'Replay',
+  skip: 'Skip',
+  lastMoveOf: (player) => `${en.player[player]}: last move`,
+  nudge: 'Remind',
+  nudgeSent: 'Sent',
+  nudged: 'Your friend is waiting for you',
   sound: 'Sound',
   vibration: 'Vibration',
   howToPlay: 'How to play',
@@ -299,6 +313,12 @@ const ar: Strings = {
   home: 'العودة إلى البداية',
   leaveRoom: 'اترك الغرفة',
   leaveRoomHelp: 'مكانك محفوظ ٢٤ ساعة، ويمكنك العودة من الشاشة الأولى.',
+  replay: 'عرض النقلة',
+  skip: 'تخطي',
+  lastMoveOf: (player) => `آخر نقلة: ${ar.player[player]}`,
+  nudge: 'تذكير',
+  nudgeSent: 'أُرسل',
+  nudged: 'صديقك بانتظارك',
   sound: 'الصوت',
   vibration: 'الاهتزاز',
   howToPlay: 'طريقة اللعب',
@@ -317,6 +337,7 @@ const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
     openingResult: (you, computer, starter) =>
       `You ${you}, computer ${computer}. ${starter === 'white' ? 'You start.' : 'The computer starts.'}`,
     opponentTurn: 'The computer is playing',
+    lastMoveOf: () => 'The computer’s last move',
     yourTurn: () => 'Your turn to roll',
     resignConfirm: () => 'Give up this game?',
     gameWon: (player) => (player === 'white' ? 'You win the game' : 'The computer wins the game'),
@@ -327,6 +348,7 @@ const AGAINST_COMPUTER: Record<Language, Partial<Strings>> = {
     openingResult: (you, computer, starter) =>
       `أنت ${you}، الكمبيوتر ${computer}. ${starter === 'white' ? 'أنت تبدأ.' : 'الكمبيوتر يبدأ.'}`,
     opponentTurn: 'الكمبيوتر يلعب',
+    lastMoveOf: () => 'آخر نقلة للكمبيوتر',
     yourTurn: () => 'دورك',
     resignConfirm: () => 'هل تنسحب من هذه اللعبة؟',
     gameWon: (player) => (player === 'white' ? 'فزت باللعبة' : 'فاز الكمبيوتر باللعبة'),
@@ -344,6 +366,8 @@ function againstFriend(language: Language, you: Player, name: string): Partial<S
     ? {
         player: pair('You', friend),
         opponentTurn: `${friend} is playing`,
+        lastMoveOf: () => `Last move by ${friend}`,
+        nudged: `${friend} is waiting for you`,
         openingResult: (white, black, starter) =>
           `You ${own('white') ? white : black}, ${friend} ${own('white') ? black : white}. ${own(starter) ? 'You start.' : `${friend} starts.`}`,
         yourTurn: () => 'Your turn to roll',
@@ -357,6 +381,8 @@ function againstFriend(language: Language, you: Player, name: string): Partial<S
     : {
         player: pair('أنت', friend),
         opponentTurn: `الدور لـ ${friend}`,
+        lastMoveOf: () => `آخر نقلة لـ ${friend}`,
+        nudged: `${friend} بانتظارك`,
         openingResult: (white, black, starter) =>
           `أنت ${own('white') ? white : black}، ${friend} ${own('white') ? black : white}. ${own(starter) ? 'البداية لك.' : `البداية لـ ${friend}.`}`,
         yourTurn: () => 'دورك',
