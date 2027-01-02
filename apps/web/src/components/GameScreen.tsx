@@ -476,10 +476,14 @@ function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing
           <div key={player}>
             <span>{t.player[player]}</span>
             <dl>
-              <dt>{t.matches}</dt>
-              <dd>{n(matchesWon(match)[player])}</dd>
-              <dt>{t.pointsTitle}</dt>
-              <dd>{n(match.score[player])}</dd>
+              <div className="matches">
+                <dt>{t.matches}</dt>
+                <dd>{n(matchesWon(match)[player])}</dd>
+              </div>
+              <div className="points">
+                <dt>{t.pointsTitle}</dt>
+                <dd>{n(match.score[player])}</dd>
+              </div>
             </dl>
           </div>
         ))}

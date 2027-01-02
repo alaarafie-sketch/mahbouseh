@@ -222,11 +222,17 @@ button:disabled { cursor: default; opacity: 0.42; }
 .switch { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
 .switch input { width: 24px; height: 24px; accent-color: var(--turquoise); }
 .final-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; }
-.final-score div { display: grid; padding: 8px; border-radius: 10px; background: var(--tile); }
-.final-score dl { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: space-evenly; margin: 0; }
+.final-score > div { padding: 8px 3px; border-radius: 10px; background: var(--tile); }
+/* The points in the middle, and the matches small and a little higher at the outer edge of each box. */
+.final-score dl { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; margin: 0; }
+.final-score dl > div { grid-row: 1; }
+.final-score .points { grid-column: 2; }
+.final-score > :last-child .matches { grid-column: 3; }
 .final-score dt { font-size: 13px; color: var(--quiet); }
-.final-score dd { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.2; }
-.final-score dd:first-of-type { color: var(--brass); }
+.final-score dd { margin: 0; font-size: 40px; font-weight: 600; line-height: 1.15; }
+.final-score .matches { margin-top: -5px; }
+.final-score .matches dt { font-size: 11px; }
+.final-score .matches dd { font-size: 20px; line-height: 1.1; color: var(--brass); }
 
 /* How to play */
 .help { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--tile); color: var(--ink); overflow-y: auto; }
@@ -288,6 +294,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 }
 
 @media (max-width: 380px) {
+  .final-score dt, .final-score .matches dt { font-size: 11px; letter-spacing: -0.02em; }
   .player-bar { flex-wrap: wrap; gap: 4px 7px; padding-inline: 7px; }
   .player-mark { width: 28px; }
   .opponent > .bubble-place .bubble, .self > .bubble-place .bubble { inset-inline-start: 43px; }
