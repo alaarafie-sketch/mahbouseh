@@ -74,8 +74,10 @@ export function GameScreen(props: Props) {
   const heard = useRef(match);
   useEffect(() => {
     const happening = happeningBetween(heard.current, match, seat);
+    // Online, the roll that starts the match is the second player's single die.
+    const secondDie = online && !heard.current.game && happening?.sound === 'dice';
     heard.current = match;
-    if (happening) announce(happening, preferences, travel ? LANDING : 0);
+    if (happening) announce(secondDie ? { ...happening, sound: 'die' } : happening, preferences, travel ? LANDING : 0);
     // Only a new match state makes a sound, not a changed setting.
   }, [match]);
 
@@ -83,7 +85,8 @@ export function GameScreen(props: Props) {
   const openingDice = game || !online ? 0 : Number(online.opening.white !== null) + Number(online.opening.black !== null);
   const openingHeard = useRef(openingDice);
   useEffect(() => {
-    if (openingDice > openingHeard.current) announce({ sound: 'dice', pinnedAt: null }, preferences, 0);
+    // After a tie the count goes back from two to one.
+    if (openingDice > 0 && openingDice !== openingHeard.current) announce({ sound: 'die', pinnedAt: null }, preferences, 0);
     openingHeard.current = openingDice;
   }, [openingDice]);
 

@@ -1,3 +1,4 @@
+import { isPair } from './pairs.js';
 import type { Move, Match, Player, Die } from '@mahbouseh/engine';
 
 /**
@@ -40,12 +41,12 @@ export interface OnlineDetails {
 
 /**
  * The move that was just added to a turn, to show it travelling. Several steps of one checker
- * count as one journey. null when nothing was added, for example after an undo.
+ * count as one journey, and so does a pair of checkers. null when nothing was added, for example after an undo.
  */
 export function latestTravel(
   before: Match,
   after: Match,
-): { readonly player: Player; readonly id: number; readonly path: { from: number; to: number | 'off' } } | null {
+): { readonly player: Player; readonly id: number; readonly path: { from: number; to: number | 'off'; stones: 1 | 2 } } | null {
   const moves = after.game?.turn?.moves ?? [];
   const sameTurn = before.gameNumber === after.gameNumber && before.game?.player === after.game?.player;
   const seen = sameTurn ? (before.game?.turn?.moves.length ?? 0) : 0;
@@ -53,5 +54,5 @@ export function latestTravel(
   if (!last || moves.length <= seen) return null;
   let first = moves.length - 1;
   while (first > seen && moves[first - 1]!.to === moves[first]!.from) first--;
-  return { player: after.game!.player, id: moves.length, path: { from: moves[first]!.from, to: last.to } };
+  return { player: after.game!.player, id: moves.length, path: { from: moves[first]!.from, to: last.to, stones: isPair(moves.slice(seen)) ? 2 : 1 } };
 }

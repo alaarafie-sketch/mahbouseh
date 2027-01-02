@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { type Board as BoardState, type Player, isMotherPinned, opponentOf, pointAt, startPointOf } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
+import { PAIR_GAP } from '../lib/pairs.js';
 import { boardLayout } from '../lib/layout.js';
 import { Checker } from './Checker.js';
 import { InlayPattern, Medallion } from './Inlay.js';
@@ -19,6 +20,8 @@ export interface Travel {
   readonly id: number;
   readonly from: number;
   readonly to: number | 'off';
+  /** Two checkers going the same way land one after the other. */
+  readonly stones?: 1 | 2;
 }
 
 interface Props {
@@ -126,18 +129,20 @@ export function Board({ board, viewer, mover, sources, selected, destinations, t
     for (let index = 0; index < shown; index++) {
       const spot = layout.checker(point, index, count, pinned);
       const last = index === shown - 1;
-      const arriving = last && travel?.to === point;
+      const stones = travel?.stones ?? 1;
+      const arriving = travel?.to === point && index >= shown - stones;
+      const wait = arriving && stones === 2 && last ? PAIR_GAP : 0;
       const label = last && count > 5 ? n(shown) : undefined;
       const start = arriving ? layout.checker(travel.from, 0, 1, false) : null;
       const node = (
         <Checker
-          key={arriving ? `arriving-${travel.id}` : `${point}-${index}`}
+          key={arriving ? `arriving-${travel.id}-${last}` : `${point}-${index}`}
           player={owner}
           {...spot}
           r={radius}
           label={label}
           className={arriving ? 'arriving' : last && selected === point ? 'chosen' : ''}
-          style={start ? ({ '--dx': `${start.x - spot.x}px`, '--dy': `${start.y - spot.y}px` } as CSSProperties) : undefined}
+          style={start ? ({ '--dx': `${start.x - spot.x}px`, '--dy': `${start.y - spot.y}px`, animationDelay: `${wait}s` } as CSSProperties) : undefined}
         />
       );
       (arriving ? onTop : checkers).push(node);

@@ -171,6 +171,7 @@ describe('showing the opponent', () => {
     const after = step(rolled(), 'white', { type: 'move', moves: [{ from: 24, die: 6 }, { from: 18, die: 4 }] }).match;
     expect(legalMoves(before.game!).length).toBeGreaterThan(0);
     expect(latestTravel(before, after)).toMatchObject({ player: 'white', path: { from: 24, to: 14 } });
+    expect(latestTravel(before, after)?.path.stones).toBe(1);
     expect(latestTravel(after, before)).toBeNull();
     expect(latestTravel(after, structuredClone(after))).toBeNull();
   });

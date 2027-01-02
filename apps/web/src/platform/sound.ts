@@ -1,14 +1,37 @@
 /**
- * The sounds of the game. They are made on the spot from short bursts of noise and plucked
- * tones, so there is nothing to download, nothing to license, and they work offline.
+ * The sounds of the game. Dice and checkers are recordings of a real table, in ../sounds, with
+ * several takes of each. The rest are plucked tones made on the spot.
  */
-export const SOUNDS = ['dice', 'move', 'pin', 'off', 'turn', 'nudge', 'win', 'lose'] as const;
+export const SOUNDS = ['dice', 'die', 'move', 'pair', 'pin', 'off', 'turn', 'nudge', 'win', 'lose'] as const;
 export type Sound = (typeof SOUNDS)[number];
+
+/** Addresses of the recordings, named after the sound and the take, such as dice-1.mp3. */
+const FILES = import.meta.glob<string>('../sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
+const takes = new Map<string, AudioBuffer[]>();
+const lastTake = new Map<string, AudioBuffer>();
+
+/** Loads the recordings, so the first roll is not silent. One that fails to load is left out. */
+export async function loadTakes(): Promise<void> {
+  // Decoding needs no permission to play, so it can be done before the person touches the page.
+  const decoder = new OfflineAudioContext(1, 1, 44100);
+  await Promise.all(
+    Object.entries(FILES).map(async ([path, address]) => {
+      const name = /(\w+)-\d+\.mp3$/.exec(path)![1]!;
+      try {
+        const take = await decoder.decodeAudioData(await (await fetch(address)).arrayBuffer());
+        takes.set(name, [...(takes.get(name) ?? []), take]);
+      } catch {
+        // The other takes are used instead.
+      }
+    }),
+  );
+}
 
 let context: AudioContext | null = null;
 
 /** Browsers stay silent until the person touches the page, and phones fall silent again after a call. */
 export function prepareSound(): void {
+  if (typeof OfflineAudioContext !== 'undefined') void loadTakes();
   const wake = () => {
     if (typeof AudioContext === 'undefined') return;
     if (!context) {
@@ -32,23 +55,12 @@ export function writeSound(audio: BaseAudioContext, sound: Sound, at: number): v
   const pluck = (time: number, pitch: number, volume: number) => pluckString(audio, time, pitch, volume);
   switch (sound) {
     case 'dice':
-      // Two dice tumbling: quick knocks that slow down and fade.
-      for (let i = 0, time = 0; i < 8; i++) {
-        knock(at + time, 1500 + Math.random() * 900, 0.32 - i * 0.03);
-        time += 0.03 + i * 0.009 + Math.random() * 0.015;
-      }
-      break;
+    case 'die':
     case 'move':
-      knock(at, 950, 0.5);
-      break;
+    case 'pair':
     case 'pin':
-      knock(at, 620, 0.65);
-      knock(at + 0.075, 420, 0.6);
-      pluck(at + 0.03, 98, 0.22);
-      break;
     case 'off':
-      knock(at, 1250, 0.4);
-      pluck(at + 0.04, 587.33, 0.14);
+      playTake(audio, sound, at);
       break;
     case 'turn':
       pluck(at, 440, 0.16);
@@ -70,7 +82,19 @@ export function writeSound(audio: BaseAudioContext, sound: Sound, at: number): v
   }
 }
 
-/** One wooden checker or die against the board. */
+/** One of the recordings, never the same one twice running. */
+function playTake(audio: BaseAudioContext, sound: Sound, at: number): void {
+  const all = takes.get(sound) ?? [];
+  const others = all.filter((take) => all.length === 1 || take !== lastTake.get(sound));
+  const buffer = others[Math.floor(Math.random() * others.length)];
+  if (!buffer) return;
+  lastTake.set(sound, buffer);
+  const source = new AudioBufferSourceNode(audio, { buffer });
+  source.connect(audio.destination);
+  source.start(at);
+}
+
+/** A knock on wood. */
 function woodKnock(audio: BaseAudioContext, at: number, pitch: number, volume: number): void {
   const length = 0.09;
   const noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);

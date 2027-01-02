@@ -1,4 +1,5 @@
 import type { Board, Match, Move, Player } from '@mahbouseh/engine';
+import { isPair } from './pairs.js';
 import { type Sound, playSound } from '../platform/sound.js';
 import { vibrate } from '../platform/vibration.js';
 
@@ -33,7 +34,7 @@ export function happeningBetween(before: Match, after: Match, seat: Player | nul
   const played = is.turn?.moves.length ?? 0;
   const playedBefore = was.turn?.moves.length ?? 0;
   if (played === playedBefore) return null;
-  return played > playedBefore ? happeningOf(is.turn!.moves.at(-1)!, was.board, is.board) : quiet('move');
+  return played > playedBefore ? happeningOfMoves(is.turn!.moves.slice(playedBefore), was.board, is.board) : quiet('move');
 }
 
 /** What one move sounds like. */
@@ -43,11 +44,19 @@ export function happeningOf({ to }: Pick<Move, 'to'>, before: Board, after: Boar
   return pins ? { sound: 'pin', pinnedAt: to } : { sound: 'move', pinnedAt: null };
 }
 
+/** What moves shown at once sound like. */
+export function happeningOfMoves(moves: readonly Move[], before: Board, after: Board): Happening {
+  const happening = happeningOf(moves.at(-1)!, before, after);
+  return happening.sound === 'move' && isPair(moves) ? { ...happening, sound: 'pair' } : happening;
+}
+
 const BUZZ: Partial<Record<Sound, number | number[]>> = {
   dice: [12, 30, 12, 40, 12],
+  die: [12, 30, 12],
   move: 10,
+  pair: [10, 390, 10],
   off: 10,
-  pin: [35, 45, 60],
+  pin: [70, 40, 100, 40, 30],
   turn: [25, 60, 25],
   nudge: [80, 80, 80, 80, 80, 160, 200],
   win: [40, 60, 40, 60, 120],

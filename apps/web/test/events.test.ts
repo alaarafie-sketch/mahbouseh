@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest';
 import { HELP } from '../src/i18n/help.js';
 import { STRINGS } from '../src/i18n/strings.js';
 import { happeningBetween } from '../src/lib/events.js';
-import { boardsOf } from '../src/lib/use-replay.js';
+import { movesAtOnce } from '../src/lib/pairs.js';
+import { latestTravel } from '../src/lib/table.js';
+import { boardsOf, stepsOf } from '../src/lib/use-replay.js';
 
 const step = (match: Match, action: MatchAction) => ({ before: match, after: applyAction(match, action) });
 const started = step(createMatch(DEFAULT_HOUSE_RULES), { type: 'opening-roll', white: 5, black: 2 });
@@ -55,6 +57,39 @@ test('a replay goes from the board before the turn to the board after it, move b
   match = applyAction(match, { type: 'move', player: 'white', from: 13, die: 1 });
   match = applyAction(match, { type: 'end-turn', player: 'white' });
   expect(boardsOf(match.game!.lastTurn!, 'white')).toEqual([before, between, match.game!.board]);
+});
+
+describe('a pair on a double', () => {
+  const play = (match: Match, from: number, times = 1): Match =>
+    Array.from({ length: times }).reduce<Match>((now) => applyAction(now, { type: 'move', player: 'white', from, die: 3 }), match);
+
+  test('two checkers going the same way travel and sound as one', () => {
+    const match = position({ 13: 4, 8: 2 }, { 1: 5, 7: 2 }, [3, 3]);
+    const after = play(match, 13, 2);
+    expect(movesAtOnce(after.game!.turn!.moves, match.game!.board, 'white')).toBe(2);
+    expect(heard({ before: match, after })).toEqual({ sound: 'pair', pinnedAt: null });
+    expect(latestTravel(match, after)?.path).toEqual({ from: 13, to: 10, stones: 2 });
+    // Made one at a time, each is a move of its own.
+    const first = play(match, 13);
+    expect(heard({ before: first, after: play(first, 13) })?.sound).toBe('move');
+    expect(latestTravel(first, play(first, 13))?.path.stones).toBe(1);
+  });
+
+  test('a pin has its own moment, and one checker moving twice is not a pair', () => {
+    const match = position({ 13: 4, 8: 2 }, { 1: 5, 10: 1 }, [3, 3]);
+    const pinned = play(match, 13, 2);
+    expect(movesAtOnce(pinned.game!.turn!.moves, match.game!.board, 'white')).toBe(1);
+    const far = position({ 13: 4, 8: 2 }, { 1: 5 }, [3, 3]);
+    const chain = play(play(far, 13), 10);
+    expect(movesAtOnce(chain.game!.turn!.moves, far.game!.board, 'white')).toBe(1);
+    expect(heard({ before: far, after: chain })?.sound).toBe('move');
+  });
+
+  test('a replay shows each pair in one step', () => {
+    const match = position({ 13: 4, 8: 2 }, { 1: 5, 7: 2 }, [3, 3]);
+    const turn = applyAction(play(play(match, 13, 3), 8), { type: 'end-turn', player: 'white' }).game!.lastTurn!;
+    expect(stepsOf(turn, 'white', boardsOf(turn, 'white'))).toEqual([0, 2, 3, 4]);
+  });
 });
 
 describe('wording', () => {
