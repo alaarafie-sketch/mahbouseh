@@ -62,8 +62,28 @@ describe('what there is to tease about', () => {
 
   test('the lines offered are few, known, and end with the friendly ones', () => {
     const lines = linesFor(play(level(), roll('white', 4, 2), move(24, 4)), 'white', false);
-    expect(lines).toEqual(['pinned-0', 'pinned-1', 'friendly-0', 'friendly-1', 'friendly-2']);
+    expect(lines).toEqual(['pinned-0', 'pinned-1', 'double-0', 'double-1', 'double-2', 'double-3', 'friendly-0', 'friendly-1', 'friendly-2']);
     expect(lines.every((id) => findLine(id))).toBe(true);
+  });
+});
+
+describe('before Done', () => {
+  const about = (match: Match, me: Player) => [...new Set(linesFor(match, me, false).map((line) => line.replace(/-\d+$/, '')))];
+  const blacks = (from: number, die: Die): MatchAction => ({ type: 'move', player: 'black', from, die });
+  test('a player can boast about any roll or move of their own, until the other one rolls', () => {
+    const rolled = play(level(), roll('white', 6, 5));
+    const moved = play(rolled, move(24, 6), move(13, 5));
+    for (const match of [rolled, moved, play(moved, end('white'))]) expect(about(match, 'white')).toEqual(['double', 'friendly']);
+    expect(about(moved, 'black')).toEqual(['friendly']);
+    expect(about(play(moved, end('white'), roll('black', 6, 5)), 'white')).toEqual(['friendly']);
+    expect(about(level(), 'white')).toEqual(['friendly']);
+  });
+  test('but not when there was nothing to play', () => {
+    expect(about(play(position({ 24: 2 }, { 18: 2, 20: 2 }), roll('white', 6, 4)), 'white')).not.toContain('double');
+  });
+  test('their own move comes first, and what the other one did before it is still there', () => {
+    const before = play(level(), roll('white', 2, 1), move(13, 2), move(8, 1), end('white'), roll('black', 2, 1), blacks(12, 2), blacks(14, 1), end('black'));
+    expect(about(play(before, roll('white', 5, 5)), 'white').slice(0, 2)).toEqual(['double', 'weak-roll']);
   });
 });
 

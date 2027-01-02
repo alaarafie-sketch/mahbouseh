@@ -8,7 +8,6 @@ import { destinationsFrom } from '../lib/destinations.js';
 import { announce, happeningBetween } from '../lib/events.js';
 import { useSettings } from '../lib/settings.js';
 import { type Table, latestTravel } from '../lib/table.js';
-import { useMedia } from '../lib/use-media.js';
 import { useReplay } from '../lib/use-replay.js';
 import { useComputer } from '../lib/use-local-table.js';
 import { type Teasing, useTeasing } from '../lib/use-teasing.js';
@@ -38,8 +37,6 @@ const RESULT_DELAY = 900;
 const LANDING = 0.26;
 /** The opponent gets this long before they can be reminded. */
 const PATIENCE = 5000;
-/** Tall enough for a row of its own for teasing, with the board still at least as high as it is wide. */
-const ROOM_TO_TALK = '(max-aspect-ratio: 21/40), (min-aspect-ratio: 1/1) and (min-height: 600px)';
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
@@ -121,11 +118,21 @@ export function GameScreen(props: Props) {
   // It stays until this player does something, so it is still there when they pick the phone up.
   const nudged = nudgedIn === match;
   const teasing = useTeasing(table, panel !== null && panel !== 'tease', patient && opponentTurn);
-  const roomToTalk = useMedia(ROOM_TO_TALK);
   const teaseButton = teasing && teasing.canSend !== null && game && (
-    <button type="button" className="tease-button" disabled={!teasing.canSend} onClick={() => setPanel('tease')}>
+    <button type="button" className="secondary tease-button" disabled={!teasing.canSend} onClick={() => setPanel('tease')}>
       {t.tease}
     </button>
+  );
+  /** One line that says what is going on, and the buttons under it. Teasing is always the middle one. */
+  const controlRow = (status: ReactNode, left: ReactNode, right: ReactNode) => (
+    <div className="controls">
+      <div className="status">{status}</div>
+      <div className="actions">
+        {left || (teaseButton && <span />)}
+        {teaseButton}
+        {right || (teaseButton && <span />)}
+      </div>
+    </div>
   );
   const nudgeButton = online && (
     <button
@@ -198,20 +205,19 @@ export function GameScreen(props: Props) {
     const tie = rolled.white !== null && rolled.white === rolled.black;
     const mine = online && seat ? rolled[seat] : null;
     const waiting = mine !== null && !tie;
-    return (
-      <div className="controls opening">
-        <div className="opening-dice">
-          {online &&
-            (['white', 'black'] as const).map((who) => rolled[who] !== null && <DieFace key={who} value={rolled[who]} player={who} />)}
-          <p role="status">{tie ? t.openingTie(n(rolled.white!)) : waiting ? t.waitingForOpponent : t.openingHelp}</p>
-        </div>
-        {!waiting && (
-          <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.rollForStart)}>
-            {online ? t.rollOwnDie : t.rollToStart}
-          </button>
-        )}
-        {waiting && nudgeButton}
-      </div>
+    return controlRow(
+      <>
+        {online && (['white', 'black'] as const).map((who) => rolled[who] !== null && <DieFace key={who} value={rolled[who]} player={who} />)}
+        <p role="status">{tie ? t.openingTie(n(rolled.white!)) : waiting ? t.waitingForOpponent : t.openingHelp}</p>
+      </>,
+      null,
+      waiting ? (
+        nudgeButton
+      ) : (
+        <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.rollForStart)}>
+          {online ? t.rollOwnDie : t.rollToStart}
+        </button>
+      ),
     );
   };
 
@@ -221,91 +227,81 @@ export function GameScreen(props: Props) {
     </button>
   );
 
-  const replayControls = ({ turn, player }: NonNullable<typeof frame>) => (
-    <div className="controls">
-      <span className="spacer" />
-      <div className="roll">
-        <div className="roll-line">
-          <TurnDice turn={turn} player={player} />
-          <span className="roll-name" lang="ar">
-            {rollName(turn.dice)}
-          </span>
-        </div>
+  const replayControls = ({ turn, player }: NonNullable<typeof frame>) =>
+    controlRow(
+      <>
+        <TurnDice turn={turn} player={player} />
+        <span className="roll-name" lang="ar">
+          {rollName(turn.dice)}
+        </span>
         <p role="status">{turn.maxDice === 0 ? t.noMove : t.lastMoveOf(player)}</p>
-      </div>
+      </>,
+      null,
       <button type="button" className="secondary" onClick={replay.stop}>
         {t.skip}
-      </button>
-    </div>
-  );
+      </button>,
+    );
 
   const controls = () => {
     if (!game) return startControls();
     if (frame) return replayControls(frame);
     if (outcome) {
-      return (
-        <div className="controls opening">
-          <button type="button" className="primary" onClick={() => setResultShown(true)}>
-            {t.showResult}
-          </button>
-        </div>
+      return controlRow(
+        null,
+        null,
+        <button type="button" className="primary" onClick={() => setResultShown(true)}>
+          {t.showResult}
+        </button>,
       );
     }
     if (!turn) {
       const opening = match.gameNumber === 1 && isUntouched(match) ? match.openingRoll : null;
-      return (
-        <div className="controls opening">
-          {opening ? (
-            <div className="opening-dice">
-              <DieFace value={opening.white} player="white" />
-              <DieFace value={opening.black} player="black" />
-              <p role="status">{t.openingResult(n(opening.white), n(opening.black), game.starter)}</p>
-            </div>
-          ) : (
-            <p role="status">{opponentTurn ? t.opponentTurn : t.yourTurn(player)}</p>
-          )}
-          {opponentTurn ? (
-            nudgeButton
-          ) : (
-            <div className="opening-buttons">
-              {replay.available && replayButton}
-              <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.roll)}>
-                {t.roll}
-              </button>
-            </div>
-          )}
-        </div>
+      return controlRow(
+        opening ? (
+          <>
+            <DieFace value={opening.white} player="white" />
+            <DieFace value={opening.black} player="black" />
+            <p role="status">{t.openingResult(n(opening.white), n(opening.black), game.starter)}</p>
+          </>
+        ) : (
+          <p role="status">{opponentTurn ? t.opponentTurn : t.yourTurn(player)}</p>
+        ),
+        !opponentTurn && replay.available && replayButton,
+        opponentTurn ? (
+          nudgeButton
+        ) : (
+          <button type="button" className="primary" disabled={!table.ready} onClick={() => act(table.roll)}>
+            {t.roll}
+          </button>
+        ),
       );
     }
     const hint = passing ? t.noMove : opponentTurn ? t.opponentTurn : turnFinished ? t.pressDone : selected === null ? t.pickChecker : t.pickPoint;
-    return (
-      <div className="controls">
-        {!opponentTurn && turn.moves.length === 0 && replay.available ? (
+    return controlRow(
+      <>
+        <TurnDice key={`${match.gameNumber}-${player}-${turn.dice.join('')}`} turn={turn} player={player} />
+        <span className="roll-name" lang="ar">
+          {rollName(turn.dice)}
+        </span>
+        <p role="status" className={passing ? 'warning' : ''}>
+          {hint}
+        </p>
+      </>,
+      !opponentTurn &&
+        (turn.moves.length === 0 && replay.available ? (
           replayButton
         ) : (
           <button type="button" className="secondary" disabled={!canAct || turn.moves.length === 0} onClick={() => act(table.undo)}>
             {t.undo}
           </button>
-        )}
-        <div className="roll">
-          <div className="roll-line">
-            <TurnDice key={`${match.gameNumber}-${player}-${turn.dice.join('')}`} turn={turn} player={player} />
-            <span className="roll-name" lang="ar">
-              {rollName(turn.dice)}
-            </span>
-          </div>
-          <p role="status" className={passing ? 'warning' : ''}>
-            {hint}
-          </p>
-        </div>
-        {opponentTurn && nudgeButton ? (
-          nudgeButton
-        ) : (
-          <button type="button" className="primary" disabled={!turnFinished} onClick={() => act(table.endTurn)}>
-            {t.done}
-          </button>
-        )}
-      </div>
+        )),
+      opponentTurn ? (
+        nudgeButton
+      ) : (
+        <button type="button" className="primary" disabled={!turnFinished} onClick={() => act(table.endTurn)}>
+          {t.done}
+        </button>
+      ),
     );
   };
 
@@ -315,12 +311,12 @@ export function GameScreen(props: Props) {
   const bar = (who: typeof player) => (
     <div className={who === viewer ? 'self' : 'opponent'}>
       <PlayerBar match={match} player={who} canBearOff={who === player && canBearOff} onBearOff={() => moveTo('off', false)} />
-      {teasing && (who === viewer || !roomToTalk) && !(outcome && resultShown) && <Bubble said={teasing.said[who]} />}
+      {teasing && !(outcome && resultShown) && <Bubble said={teasing.said[who]} />}
     </div>
   );
 
   return (
-    <main className={`game ${roomToTalk && teasing ? 'talking' : ''}`}>
+    <main className="game">
       <header className="top-line">
         {notice ? (
           <p className="trouble" role="status">
@@ -329,20 +325,11 @@ export function GameScreen(props: Props) {
         ) : (
           <h1>{t.title}</h1>
         )}
-        <div className="top-buttons">
-          {!roomToTalk && teaseButton}
-          <button type="button" className="menu-button" onClick={() => setPanel('menu')}>
-            {t.menu}
-          </button>
-        </div>
+        <button type="button" className="menu-button" onClick={() => setPanel('menu')}>
+          {t.menu}
+        </button>
       </header>
       {bar(opponentOf(viewer))}
-      {roomToTalk && teasing && (
-        <div className="talk">
-          {!(outcome && resultShown) && <Bubble said={teasing.said[opponentOf(viewer)]} />}
-          {teaseButton}
-        </div>
-      )}
       <div className="board-area" key={viewer}>
         <Board
           board={frame?.board ?? game?.board ?? START_BOARD}

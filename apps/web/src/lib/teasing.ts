@@ -6,7 +6,7 @@ const WELL_AHEAD = 50;
 /** An unequal roll worth this little is a weak one. */
 const WEAK_ROLL = 4;
 /** More situations than this at once would be too many lines to choose from. */
-const MOST_SITUATIONS = 2;
+const MOST_SITUATIONS = 3;
 
 const pinsOn = (board: Board, player: Player): number[] =>
   board.points.map((_, i) => i + 1).filter((point) => isPinnedOn(board, player, point));
@@ -30,26 +30,41 @@ export function situationsFor(match: Match, me: Player, waitedLong = false): Sit
     const now = pinsOn(board, player);
     return { caught: now.some((point) => !before.includes(point)), freed: before.some((point) => !now.includes(point)) };
   };
-  const found: Situation[] = [];
   const caught = since(mine, you);
-  if (mine && isMotherPinned(board, you) && !isMotherPinned(mine.boardBefore, you)) found.push('mother');
-  else if (caught.caught) found.push('pinned');
-  if (since(yours, me).caught || caught.freed) found.push('escaped');
+  const myPin: Situation[] = [];
+  if (mine && isMotherPinned(board, you) && !isMotherPinned(mine.boardBefore, you)) myPin.push('mother');
+  else if (caught.caught) myPin.push('pinned');
+  const myDice: Situation[] = mine && mine.dice[0] === mine.dice[1] && mine.maxDice === 4 ? ['double'] : [];
+  const theirs: Situation[] = [];
+  if (since(yours, me).caught || caught.freed) theirs.push('escaped');
   if (yours) {
     const [one, two] = yours.dice;
-    if (yours.maxDice === 0) found.push('stuck');
-    else if (yours.maxDice === 1 || (one !== two && one + two <= WEAK_ROLL)) found.push('weak-roll');
+    if (yours.maxDice === 0) theirs.push('stuck');
+    else if (yours.maxDice === 1 || (one !== two && one + two <= WEAK_ROLL)) theirs.push('weak-roll');
   }
-  if (mine && mine.dice[0] === mine.dice[1] && mine.maxDice === 4) found.push('double');
+  // What this player is doing at the moment matters more than what the other one did before it.
+  const myMoment = game.player === me && game.turn;
+  const found = [...myPin, ...(myMoment ? [...myDice, ...theirs] : [...theirs, ...myDice])];
   if (waitedLong && game.player === you) found.push('slow');
   if (raceDistance(board, you) - raceDistance(board, me) >= WELL_AHEAD) found.push('ahead');
   return [...found, 'friendly'];
 }
 
+/** From this player's roll until the other one rolls. Only they can tell whether it was a good move. */
+function canBoast({ game }: Match, me: Player): boolean {
+  if (!game || game.outcome) return false;
+  const mine = game.player === me ? game.turn : game.turn ? null : game.lastTurn;
+  return Boolean(mine && mine.maxDice > 0);
+}
+
 /** The lines to offer: for the most important situations, and the friendly ones. */
 export function linesFor(match: Match, me: Player, waitedLong: boolean): string[] {
-  const situations = situationsFor(match, me, waitedLong);
-  return [...situations.slice(0, -1).slice(0, MOST_SITUATIONS), 'friendly' as const].flatMap((situation) =>
+  const found = situationsFor(match, me, waitedLong).filter((situation) => situation !== 'friendly');
+  if (canBoast(match, me) && !found.includes('double')) {
+    const urgent = found.filter((situation) => ['mother', 'pinned', 'slow'].includes(situation));
+    found.splice(0, found.length, ...urgent, 'double', ...found.filter((situation) => !urgent.includes(situation)));
+  }
+  return [...found.slice(0, MOST_SITUATIONS), 'friendly' as const].flatMap((situation) =>
     TEASES[situation].map((_, index) => lineId(situation, index)),
   );
 }

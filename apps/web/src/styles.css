@@ -112,9 +112,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 .top-line { grid-area: top; display: flex; align-items: center; justify-content: space-between; padding-inline: 8px 0; }
 .top-line h1 { font-size: 24px; }
 .trouble { color: #ffd27a; font-weight: 500; font-size: 15px; line-height: 1.25; }
-.menu-button, .tease-button { min-height: 44px; padding-inline: 14px; background: none; color: var(--quiet); }
-.tease-button { color: var(--brass); }
-.top-buttons { display: flex; flex: none; }
+.menu-button { min-height: 44px; padding-inline: 14px; background: none; color: var(--quiet); }
 .opponent { grid-area: opponent; position: relative; }
 .self { grid-area: self; position: relative; }
 .control-area { grid-area: controls; }
@@ -137,23 +135,18 @@ button:disabled { cursor: default; opacity: 0.42; }
 .off-tray.target { background: var(--turquoise); color: #04211f; animation: beckon 1.1s ease-in-out infinite alternate; }
 .mother-badge { padding: 4px 9px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); border-radius: 99px; background: var(--pomegranate); color: #fff; font-size: 13px; font-weight: 500; text-align: center; line-height: 1.2; }
 
-.controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 78px; }
-.controls > button { min-width: 84px; }
-.opening { justify-content: center; gap: 14px; padding-inline: 8px; }
-.opening p { flex: 0 1 auto; }
-.opening > button { flex: none; min-width: 140px; }
-.opening-dice { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.opening-dice .die { width: 32px; flex: none; }
-.controls > .spacer { min-width: 84px; }
-.opening-buttons { display: flex; gap: 8px; flex: none; }
+.controls { display: grid; gap: 6px; }
+.status { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; }
+.status p { font-size: 14px; line-height: 1.25; color: var(--quiet); }
+.status p.warning { color: #ffd27a; font-weight: 600; font-size: 15px; }
+.status .die { width: 34px; flex: none; }
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.actions button { padding-inline: 6px; }
+.actions .tease-button { color: var(--brass); }
 .urged .primary:not(:disabled) { animation: urge 0.7s ease-in-out infinite alternate; }
-.roll { flex: 1; display: grid; justify-items: center; gap: 3px; text-align: center; }
-.roll-line { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
-.roll p { font-size: 14px; color: var(--quiet); }
-.roll p.warning { color: #ffd27a; font-weight: 600; font-size: 15px; }
-.roll-name { font: 600 18px/1.2 var(--display); }
-.dice { display: flex; gap: 5px; }
-.dice .die { width: clamp(28px, 9.5vw, 40px); animation: tumble 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+.roll-name { flex: none; font: 600 18px/1.2 var(--display); }
+.dice { display: flex; flex: none; gap: 5px; }
+.dice .die { animation: tumble 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
 .dice .die:nth-child(even) { animation-duration: 0.6s; }
 .die { display: block; }
 .die rect { fill: var(--bone); stroke: #b99d6d; stroke-width: 1.5; }
@@ -194,20 +187,13 @@ button:disabled { cursor: default; opacity: 0.42; }
 .mother-ring { fill: none; stroke: var(--pomegranate); stroke-width: 3.5; animation: beckon 1.1s ease-in-out infinite alternate; }
 .arriving { animation: travel 0.32s cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 
-/* Teasing. Nobody's words ever cover the board: they have a row of their own where there is
-   height to spare, and otherwise stay inside the bar of the player who says them. */
-.game.talking { grid-template: 'top' auto 'opponent' auto 'talk' 62px 'board' minmax(0, 1fr) 'controls' auto 'self' auto / minmax(0, 1fr); }
-.talk { grid-area: talk; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.talk .bubble-place { flex: 1; align-self: stretch; }
-.talk .tease-button { flex: none; background: var(--tile-raised); }
-.bubble { position: relative; display: grid; align-content: center; padding: 2px 16px; border-radius: 14px; background: var(--bone); color: var(--ebony); font-size: 18px; font-weight: 500; line-height: 1.2; text-align: center; transform-origin: 26px 0; animation: speak 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); }
+/* Teasing. Nobody's words ever cover the board: they stay inside the bar of the player who says them. */
+.bubble { position: relative; display: grid; align-content: center; padding: 2px 16px; border-radius: 14px; background: var(--bone); color: var(--ebony); font-size: 19px; font-weight: 500; line-height: 1.2; text-align: center; transform-origin: 26px 0; animation: speak 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); }
 [dir='rtl'] .bubble { transform-origin: calc(100% - 26px) 0; }
 .bubble::before { content: ''; position: absolute; top: -8px; inset-inline-start: 16px; border: solid transparent; border-width: 0 9px 10px; border-bottom-color: var(--bone); }
 .bubble small { font-size: 13px; font-weight: 400; color: #5d4438; }
 .bubble .strong { font-size: 27px; font-weight: 700; line-height: 1.1; color: var(--pomegranate); }
-.talk .bubble { height: 100%; width: fit-content; max-width: 100%; font-size: 21px; }
-.talk .bubble .strong { font-size: 36px; }
-.talk .bubble .strong + small { margin-top: -4px; }
+.bubble .strong:only-child { font-size: 34px; }
 .opponent > .bubble-place .bubble, .self > .bubble-place .bubble { position: absolute; inset-block: 4px; inset-inline: 52px 6px; }
 .opponent > .bubble-place .bubble::before, .self > .bubble-place .bubble::before { top: calc(50% - 8px); inset-inline-start: -9px; border-width: 8px 0; border-inline-end: 10px solid var(--bone); border-block-color: transparent; }
 .tease-lines { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -270,30 +256,25 @@ button:disabled { cursor: default; opacity: 0.42; }
     margin-inline: auto;
   }
   .control-area { display: grid; align-items: center; }
-  .controls { flex-wrap: wrap; justify-content: center; }
-  .controls .roll { flex-basis: 100%; order: -1; }
-  .controls > button { flex: 1; }
-  .dice .die { width: clamp(30px, 6vh, 56px); }
-  .opening { flex-direction: column; }
-  .opening p { text-align: center; }
-  .opening > button, .opening-buttons { width: 100%; flex: none; }
-  .opening-buttons button { flex: 1; }
-  .controls > .spacer { display: none; }
+  .controls { gap: 14px; }
+  .status { flex-wrap: wrap; align-content: center; }
+  .status p { flex-basis: 100%; text-align: center; }
+  .status .die { width: clamp(30px, 6vh, 56px); }
   .player-name span { white-space: nowrap; }
   .player-bar { flex-wrap: wrap; row-gap: 4px; }
   .mother-badge { order: 1; flex-basis: 100%; }
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
-  .game.talking { grid-template: 'board top' auto 'board opponent' auto 'board talk' 62px 'board controls' minmax(0, 1fr) 'board self' auto / minmax(0, 1fr) clamp(270px, 30vw, 380px); }
   .game { padding: 16px; row-gap: 14px; }
   .player-bar { min-height: 72px; }
-  .roll p { font-size: 16px; }
+  .status p { font-size: 16px; }
   .roll-name { font-size: 24px; }
 }
 
 @media (max-width: 380px) {
   .player-bar { flex-wrap: wrap; gap: 4px 7px; padding-inline: 7px; }
   .player-mark { width: 28px; }
+  .opponent > .bubble-place .bubble, .self > .bubble-place .bubble { inset-inline-start: 43px; }
   .mother-badge { order: 1; flex-basis: 100%; padding-block: 2px; }
 }
 
