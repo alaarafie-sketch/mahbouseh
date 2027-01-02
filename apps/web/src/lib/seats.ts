@@ -14,7 +14,8 @@ export interface SavedSeat {
 export const LOOKS = 4;
 
 const KEY = 'online-seats-v1';
-const MOST = 10;
+/** Rooms last a week, and a forgotten seat cannot be taken again. Deleted rooms leave the list by themselves. */
+const MOST = 30;
 
 /** Newest first. */
 export function loadSeats(): SavedSeat[] {

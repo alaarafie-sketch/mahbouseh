@@ -70,7 +70,7 @@ The game never needs a paid plan, "Zero Trust" or a payment card.
 
 ## What is stored
 
-- **On Cloudflare:** the two names players typed and their match. It is deleted 24 hours after the
+- **On Cloudflare:** the two names players typed and their match. It is deleted 7 days after the
   last move. Cloudflare also keeps technical logs of requests, as any web host does.
 - **On each phone:** the language and settings, the match against the computer, and a private key
   that gives the player their seat back. Clearing the browser's data loses these.
@@ -81,7 +81,7 @@ The game never needs a paid plan, "Zero Trust" or a payment card.
 | What you see | What to do |
 |---|---|
 | "Cannot reach the server" | Check the internet. If others see it too, look at **Metrics** on Cloudflare: the free limit may be used up until 00:00 UTC. |
-| "This room is not open" | Rooms are deleted after 24 hours without play. Make a new one. |
+| "This room is not open" | Rooms are deleted after 7 days without play. Make a new one. |
 | "This room is full" for someone who was playing | They opened the link in another browser or on another phone. Use the one they started with. |
 | An old version still shows | Close every tab of the game, or the installed game, and open it again. |
 | No sound | Check **Sound** in the game's menu, the phone's volume, and the silent switch on iPhone. |

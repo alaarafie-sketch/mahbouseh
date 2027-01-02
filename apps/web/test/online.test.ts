@@ -158,6 +158,12 @@ describe('seats on this device', () => {
     expect(findSeat('HJKMN')?.look).toBe(looks[2]);
   });
 
+  test('a week of matches does not push out an older one', () => {
+    rememberSeat({ code: 'ACDEF', token: TOKEN });
+    for (const letter of 'ACDEFHJKMNPQRTU') rememberSeat({ code: `3467${letter}`, token: TOKEN });
+    expect(findSeat('ACDEF')?.token).toBe(TOKEN);
+  });
+
   test('the shared link holds the code and nothing private', () => {
     vi.stubGlobal('location', { origin: 'https://example.com', pathname: '/mahbouseh/' });
     rememberSeat({ code: 'ACDEF', token: TOKEN });

@@ -88,7 +88,7 @@ with the rules engine. Devices only send what the player wants to do.
 - The next game, or a rematch, starts when both players have asked for it.
 - One device can have several matches open, listed on the first screen. Each has its own background
   colour and inlay (four looks, in `Inlay.tsx` and `styles.css`), given out on that device only.
-- A room is deleted after 24 hours without play (`ROOM_LIFETIME_SECONDS` in `wrangler.jsonc`).
+- A room is deleted after 7 days without play (`ROOM_LIFETIME_SECONDS` in `wrangler.jsonc`).
 
 `wrangler.jsonc` lets one Cloudflare Worker serve the site and the rooms together. In Cloudflare,
 connect this repository with build command `npm run build` and deploy command `npx wrangler deploy`.
@@ -122,7 +122,7 @@ apps/web/src
   platform/              dice, storage, sharing, sound, vibration, installing and the server's address, kept separate for a future native app
 apps/server/src
   index.ts           web addresses: make a room, look at one, connect to one
-  room-object.ts     one room: connections, storage, dice, deletion after 24 hours
+  room-object.ts     one room: connections, storage, dice, deletion after 7 days
 packages/room/src
   protocol.ts    every message between device and server, and how it is checked
   room.ts        seats, opening roll, turns, next game and rematch, as plain functions
