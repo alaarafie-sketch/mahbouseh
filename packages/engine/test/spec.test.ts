@@ -189,11 +189,12 @@ describe('SPEC section 7', () => {
       expect(match.winner).toBeNull();
     });
 
-    test('worth the whole match: wins the match from 0-4 down', () => {
+    // The owner changed this from the spec: the match being played goes on.
+    test('worth a whole match: adds one, and the match being played stays at 0-4', () => {
       const match = pinTheMother('match');
-      expect(match.score).toEqual({ white: 4, black: 5 });
-      expect(match.winner).toBe('black');
-      expect(() => applyAction(match, { type: 'next-game' })).toThrow('The match is over');
+      expect(match.matchesWon).toEqual({ white: 0, black: 1 });
+      expect(match.winner).toBeNull();
+      expect(applyAction(match, { type: 'next-game' }).score).toEqual({ white: 4, black: 0 });
     });
   });
 

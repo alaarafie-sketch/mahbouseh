@@ -125,6 +125,11 @@ button:disabled { cursor: default; opacity: 0.42; }
 .player-mark { width: 34px; flex: none; }
 .player-name { flex: 1; display: grid; line-height: 1.25; }
 .player-name strong { font-weight: 600; }
+.player-name .score { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.score b { font-weight: 600; color: var(--brass); }
+.score b, .score span { white-space: nowrap; }
+/* A line between the two numbers, so that 1 and 2 never read as 12. */
+.score span { padding-inline-start: 8px; border-inline-start: 1px solid currentColor; }
 .player-name span, .race span, .off-tray span { font-size: 13px; }
 .race { display: grid; text-align: center; line-height: 1.2; }
 .race b, .off-tray b { font-weight: 600; font-size: 18px; }
@@ -187,6 +192,9 @@ button:disabled { cursor: default; opacity: 0.42; }
 .mother-ring { fill: none; stroke: var(--pomegranate); stroke-width: 3.5; animation: beckon 1.1s ease-in-out infinite alternate; }
 .arriving { animation: travel 0.32s cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 
+/* Two short lines, to leave room for the score. */
+.player-bar .mother-badge { max-width: min-content; border-radius: 12px; }
+
 /* Teasing. Nobody's words ever cover the board: they stay inside the bar of the player who says them. */
 .bubble { position: relative; display: grid; align-content: center; padding: 2px 16px; border-radius: 14px; background: var(--bone); color: var(--ebony); font-size: 19px; font-weight: 500; line-height: 1.2; text-align: center; transform-origin: 26px 0; animation: speak 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); }
 [dir='rtl'] .bubble { transform-origin: calc(100% - 26px) 0; }
@@ -201,6 +209,7 @@ button:disabled { cursor: default; opacity: 0.42; }
 .tease-line small { font-size: 13px; font-weight: 400; color: var(--quiet); }
 .tease-line .strong { font-size: 24px; font-weight: 700; }
 .result-teasing { display: grid; gap: 10px; }
+.result-teasing:not(:has(.bubble)) { display: contents; }
 .result-teasing .bubble { width: fit-content; max-width: 100%; margin-top: 6px; padding-block: 8px; font-size: 20px; }
 .switch small { display: block; font-size: 13px; color: var(--quiet); }
 
@@ -214,7 +223,10 @@ button:disabled { cursor: default; opacity: 0.42; }
 .switch input { width: 24px; height: 24px; accent-color: var(--turquoise); }
 .final-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; }
 .final-score div { display: grid; padding: 8px; border-radius: 10px; background: var(--tile); }
-.final-score b { font-size: 36px; font-weight: 600; line-height: 1.25; }
+.final-score dl { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: space-evenly; margin: 0; }
+.final-score dt { font-size: 13px; color: var(--quiet); }
+.final-score dd { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.2; }
+.final-score dd:first-of-type { color: var(--brass); }
 
 /* How to play */
 .help { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--tile); color: var(--ink); overflow-y: auto; }
@@ -262,7 +274,11 @@ button:disabled { cursor: default; opacity: 0.42; }
   .status .die { width: clamp(30px, 6vh, 56px); }
   .player-name span { white-space: nowrap; }
   .player-bar { flex-wrap: wrap; row-gap: 4px; }
-  .mother-badge { order: 1; flex-basis: 100%; }
+  .player-bar .mother-badge { order: 1; flex-basis: 100%; max-width: none; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 599px) {
+  .player-name .score { display: grid; }
+  .score span { padding: 0; border: 0; }
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   .game { padding: 16px; row-gap: 14px; }
@@ -275,7 +291,7 @@ button:disabled { cursor: default; opacity: 0.42; }
   .player-bar { flex-wrap: wrap; gap: 4px 7px; padding-inline: 7px; }
   .player-mark { width: 28px; }
   .opponent > .bubble-place .bubble, .self > .bubble-place .bubble { inset-inline-start: 43px; }
-  .mother-badge { order: 1; flex-basis: 100%; padding-block: 2px; }
+  .player-bar .mother-badge { order: 1; flex-basis: 100%; max-width: none; padding-block: 2px; }
 }
 
 @keyframes travel { from { transform: translate(var(--dx), var(--dy)); } }

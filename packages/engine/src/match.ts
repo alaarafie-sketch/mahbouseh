@@ -15,16 +15,23 @@ import { type HouseRules, isHouseRules } from './rules.js';
 
 export type Score = Readonly<Record<Player, number>>;
 
-/** A race to the target score (برتية). Plain data, safe to store or send as JSON. */
+/**
+ * Two players going on for as long as they like: one race to the target score (برتية) after
+ * another. Plain data, safe to store or send as JSON.
+ */
 export interface Match {
   readonly rules: HouseRules;
+  /** Points in the race being played. */
   readonly score: Score;
+  /** Races won so far. Missing from matches saved before they were counted: read it with `matchesWon`. */
+  readonly matchesWon?: Score;
   /** null until the opening roll decides who starts the first game. */
   readonly game: Game | null;
   /** Games started so far, including draws. */
   readonly gameNumber: number;
   /** The last opening roll, kept so a tie can be shown before rolling again. */
   readonly openingRoll: Readonly<Record<Player, Die>> | null;
+  /** Who has just won the race, until the next game starts a new one. */
   readonly winner: Player | null;
 }
 
@@ -41,11 +48,14 @@ export type MatchAction =
   | { readonly type: 'resign'; readonly player: Player }
   | { readonly type: 'next-game' };
 
+const NOTHING: Score = { white: 0, black: 0 };
+
 export function createMatch(rules: HouseRules): Match {
   if (!isHouseRules(rules)) throw new RuleError('invalid-rules', 'Unknown house rules');
   return {
     rules: { ...rules },
-    score: { white: 0, black: 0 },
+    score: NOTHING,
+    matchesWon: NOTHING,
     game: null,
     gameNumber: 0,
     openingRoll: null,
@@ -73,16 +83,17 @@ export function applyAction(match: Match, action: MatchAction): Match {
   }
 }
 
+export const matchesWon = (match: Match): Score =>
+  match.matchesWon ?? (match.winner ? { ...NOTHING, [match.winner]: 1 } : NOTHING);
+
+/** Is this win worth a whole match by itself? It then leaves the score of the race as it was. */
+export const winsWholeMatch = (winType: WinType, rules: HouseRules): boolean =>
+  winType === 'mother' && rules.motherWinValue === 'match';
+
 /** The points a win adds to the winner's score. */
-export function pointsFor(winType: WinType, rules: HouseRules, winnerScore: number): number {
-  switch (winType) {
-    case 'normal':
-      return 1;
-    case 'mars':
-      return 2;
-    case 'mother':
-      return rules.motherWinValue === 'match' ? rules.matchTarget - winnerScore : 2;
-  }
+export function pointsFor(winType: WinType, rules: HouseRules): number {
+  if (winsWholeMatch(winType, rules)) return 0;
+  return winType === 'normal' ? 1 : 2;
 }
 
 function openingRoll(match: Match, white: Die, black: Die): Match {
@@ -95,8 +106,9 @@ function openingRoll(match: Match, white: Die, black: Die): Match {
 function nextGame(match: Match): Match {
   const { outcome, starter } = requireGame(match);
   if (!outcome) throw new RuleError('wrong-phase', 'The current game is not over');
-  if (match.winner) throw new RuleError('wrong-phase', 'The match is over');
-  return startGame(match, outcome.kind === 'win' ? outcome.winner : starter);
+  // After a won match the next one starts from nothing, and the same way: the winner goes first.
+  const next: Match = match.winner ? { ...match, score: NOTHING, matchesWon: matchesWon(match), winner: null } : match;
+  return startGame(next, outcome.kind === 'win' ? outcome.winner : starter);
 }
 
 const startGame = (match: Match, starter: Player): Match => ({
@@ -112,11 +124,14 @@ function withGame(match: Match, game: Game): Match {
 function scoreGame(match: Match, outcome: Outcome): Match {
   if (outcome.kind === 'draw') return match;
   const { winner, winType } = outcome;
-  const total = match.score[winner] + pointsFor(winType, match.rules, match.score[winner]);
+  const total = match.score[winner] + pointsFor(winType, match.rules);
+  const reached = total >= match.rules.matchTarget;
+  const won = matchesWon(match);
   return {
     ...match,
     score: { ...match.score, [winner]: total },
-    winner: total >= match.rules.matchTarget ? winner : null,
+    matchesWon: reached || winsWholeMatch(winType, match.rules) ? { ...won, [winner]: won[winner] + 1 } : won,
+    winner: reached ? winner : null,
   };
 }
 

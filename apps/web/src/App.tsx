@@ -82,7 +82,7 @@ export function App() {
           setSession({ mode: mode === 'online' ? 'computer' : mode, level, color: pickColor(color), match: createMatch(rules) });
           setPlaying(true);
         }}
-        onResume={session && !session.match.winner ? () => setPlaying(true) : null}
+        onResume={session ? () => setPlaying(true) : null}
         nickname={nickname}
         onNickname={(value) => prefer({ nickname: value })}
         onOpenRoom={openRoom}

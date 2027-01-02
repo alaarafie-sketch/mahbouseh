@@ -138,7 +138,7 @@ describe('after a game', () => {
     expect(() => applyIntent(next, 'white', { type: 'resign', game: 1 }, noDice)).toThrow();
   });
 
-  test('a rematch keeps the players and rules, with a new score and opening roll', () => {
+  test('after a match the next one starts at once, from zero, and the matches won are kept', () => {
     let current = started();
     while (!current.match.winner) {
       current = resign(current);
@@ -148,8 +148,8 @@ describe('after a game', () => {
     }
     const game = current.match.gameNumber;
     const again = applyIntent(applyIntent(current, 'black', { type: 'ready', game }, noDice), 'white', { type: 'ready', game }, noDice);
-    expect(again.match).toMatchObject({ score: { white: 0, black: 0 }, game: null, winner: null, rules: DEFAULT_HOUSE_RULES });
-    expect(again.opening).toEqual({ white: null, black: null });
+    const winner = current.match.winner!;
+    expect(again.match).toMatchObject({ score: { white: 0, black: 0 }, matchesWon: { [winner]: 1 }, game: { starter: winner }, winner: null, rules: DEFAULT_HOUSE_RULES });
     expect(again.seats).toEqual(current.seats);
   });
 });

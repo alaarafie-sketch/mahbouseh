@@ -113,9 +113,14 @@ describe('judging a position', () => {
     // One point from winning, a mars is worth no more than a normal win.
     const ahead = worth(DEFAULT_HOUSE_RULES, { white: 4, black: 0 });
     expect(ahead('win-mars')).toBe(ahead('win-normal'));
-    // From 0-4 down, the mother wins the whole match only under that house rule.
+    // From 0-4 down, a mother worth a match on the side is better than any other win.
     const behind = { white: 0, black: 4 };
-    expect(worth(rulesWith({ motherWinValue: 'match' }), behind)('win-mother')).toBe(1);
-    expect(worth(DEFAULT_HOUSE_RULES, behind)('win-mother')).toBeLessThan(0.5);
+    const match = worth(rulesWith({ motherWinValue: 'match' }), behind);
+    expect(match('win-mother')).toBeCloseTo(match('draw') + 0.5);
+    expect(match('win-mother')).toBeGreaterThan(match('win-mars') + 0.2);
+    expect(match('lose-mother')).toBeLessThan(match('lose-mars'));
+    expect(even('win-mother') + even('lose-mother')).toBeCloseTo(1);
+    const mars = worth(rulesWith({ motherWinValue: 'mars' }), behind);
+    expect(mars('win-mother')).toBe(mars('win-mars'));
   });
 });

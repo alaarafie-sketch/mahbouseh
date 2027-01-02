@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { type Level, situationOf } from '@mahbouseh/ai';
-import { type Match, type MatchAction, type Move, type Player, applyAction, createMatch, mustPass } from '@mahbouseh/engine';
+import { type Match, type MatchAction, type Move, type Player, applyAction, mustPass } from '@mahbouseh/engine';
 import { askComputer } from '../platform/computer.js';
 import { rollDie, rollPair } from '../platform/dice.js';
 import { PAIR_GAP, movesAtOnce } from './pairs.js';
@@ -28,7 +28,7 @@ export function useLocalTable(
       endTurn: () => act({ type: 'end-turn', player }),
       pass: () => act({ type: 'end-turn', player }),
       resign: () => act({ type: 'resign', player: seat ?? player }),
-      goOn: () => (match.winner ? onChange(createMatch(match.rules)) : act({ type: 'next-game' })),
+      goOn: () => act({ type: 'next-game' }),
       leave: onLeave,
       online: null,
     };

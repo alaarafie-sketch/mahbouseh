@@ -30,17 +30,20 @@ Answers given on points the spec left open. These add to SPEC.md section 2.
 2. After pinning the opponent's mother, a player wins the moment their last checker leaves their
    start. Where it lands does not matter.
 3. Resigning while your mother is pinned costs the same as losing by the mother.
-4. Winning by the mother is worth a mars (2 points) or the whole match, chosen in the match settings.
-   Nothing is added on top, and an immediate win and a later one score the same.
+4. Winning by the mother is worth a whole match (برتية, the default) or a mars (2 points), chosen in
+   the match settings. A whole match is added to the matches won, and the points of the match being
+   played stay as they were. An immediate win and a later one score the same. This replaces the
+   default and "ending the match" in SPEC.md sections 2.8 and 7.
 5. With "win immediately" on, the first mother pinned wins, so draws cannot happen.
 6. After a draw, whoever started the drawn game starts again.
-7. A rematch is a new match, so the players roll again to see who starts.
+7. Players go on for as many matches as they like. The score counts the matches each has won. The next
+   match starts from zero, and the winner of the last one goes first.
 8. A pinned checker inside your own home counts as being home when bearing off the others.
 9. Players see the board as if sitting opposite each other. White starts at the top right and moves
    counterclockwise to a home at the bottom right. Black starts at the top left and moves clockwise to
    a home at the bottom left. This replaces "home in the same screen position" in SPEC.md section 5.
 10. A player chooses White, Black or Random against the computer. Online, whoever creates the room
-    chooses and the friend gets the other colour. Colours stay the same in a rematch.
+    chooses and the friend gets the other colour. Colours stay the same from match to match.
 
 ## The computer opponent
 

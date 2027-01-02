@@ -3,10 +3,10 @@
  * add an entry to HOUSE_RULE_OPTIONS and the types, defaults and validation follow.
  */
 export const HOUSE_RULE_OPTIONS = {
-  /** Points needed to win the match (برتية). */
+  /** Points needed to win a match (برتية). */
   matchTarget: { values: [1, 3, 5, 7], default: 5 },
-  /** What winning by the mother is worth: a mars (2 points), or the whole match (برتية كاملة). */
-  motherWinValue: { values: ['mars', 'match'], default: 'mars' },
+  /** What winning by the mother is worth: a mars (2 points), or a whole match (برتية كاملة) on top of the one being played. */
+  motherWinValue: { values: ['mars', 'match'], default: 'match' },
   /** What happens when the pinner still has checkers on their own starting point. */
   motherPinnedWhileAtRisk: { values: ['play-on', 'win-immediately'], default: 'play-on' },
 } as const;

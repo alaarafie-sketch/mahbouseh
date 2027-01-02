@@ -4,6 +4,7 @@ import {
   DEFAULT_HOUSE_RULES,
   type Match,
   type MatchAction,
+  type Player,
   RuleError,
   applyAction,
   applyToBoard,
@@ -12,6 +13,7 @@ import {
   createMatch,
   endTurn,
   isHouseRules,
+  matchesWon,
   mustPass,
   playMove,
   resignGame,
@@ -35,7 +37,7 @@ describe('starting', () => {
   test('defaults match the spec', () => {
     expect(DEFAULT_HOUSE_RULES).toEqual({
       matchTarget: 5,
-      motherWinValue: 'mars',
+      motherWinValue: 'match',
       motherPinnedWhileAtRisk: 'play-on',
     });
   });
@@ -127,7 +129,38 @@ describe('scoring', () => {
     const match = matchAt(setup, 'black', { white: 3, black: 0 }, rulesWith({ motherWinValue: 'match' }));
     const over = run(match, { type: 'resign', player: 'white' });
     expect(over.game?.outcome).toMatchObject({ winner: 'black', winType: 'mother', resigned: true });
-    expect(over.winner).toBe('black');
+    expect(over.score).toEqual({ white: 3, black: 0 });
+    expect(matchesWon(over)).toEqual({ white: 0, black: 1 });
+  });
+});
+
+describe('one match after another', () => {
+  const resigned = (match: Match, player: Player) => run(match, { type: 'resign', player });
+  const setup = { white: { 5: 14 }, black: { 20: 14 } };
+
+  test('reaching the target wins a match, and the next one starts from zero with the winner', () => {
+    const over = resigned({ ...matchAt(setup, 'black', { white: 4, black: 3 }), matchesWon: { white: 1, black: 2 } }, 'black');
+    expect(over).toMatchObject({ score: { white: 5, black: 3 }, matchesWon: { white: 2, black: 2 }, winner: 'white' });
+    const next = run(over, { type: 'next-game' });
+    expect(next).toMatchObject({ score: { white: 0, black: 0 }, matchesWon: { white: 2, black: 2 }, winner: null, gameNumber: 2 });
+    expect(next.game).toMatchObject({ starter: 'white', outcome: null, turn: null });
+  });
+
+  test('a mother worth a match adds one and leaves the points, at any target', () => {
+    for (const matchTarget of [1, 5] as const) {
+      const pinned = { white: { 24: 1, 5: 14 }, black: { 24: 1, 20: 14 }, onTop: { 24: 'black' as const } };
+      const before = { ...matchAt(pinned, 'black', { white: 0, black: 0 }, rulesWith({ matchTarget })), matchesWon: { white: 0, black: 1 } };
+      const over = resigned(before, 'white');
+      expect(over).toMatchObject({ score: { white: 0, black: 0 }, matchesWon: { white: 0, black: 2 }, winner: null });
+      expect(run(over, { type: 'next-game' })).toMatchObject({ matchesWon: { white: 0, black: 2 }, game: { starter: 'black' } });
+    }
+  });
+
+  test('a match saved before they were counted goes on', () => {
+    const { matchesWon: _, ...old } = matchAt(setup, 'black', { white: 4, black: 3 });
+    expect(matchesWon(old)).toEqual({ white: 0, black: 0 });
+    const over = { ...old, score: { white: 5, black: 3 }, winner: 'white' as const, game: resignGame(old.game!, 'black') };
+    expect(run(over, { type: 'next-game' })).toMatchObject({ score: { white: 0, black: 0 }, matchesWon: { white: 1, black: 0 } });
   });
 });
 

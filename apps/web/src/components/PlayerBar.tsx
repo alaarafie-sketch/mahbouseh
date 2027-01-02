@@ -1,4 +1,4 @@
-import { type Match, type Player, isMotherPinned, raceDistance } from '@mahbouseh/engine';
+import { type Match, type Player, isMotherPinned, matchesWon, raceDistance } from '@mahbouseh/engine';
 import { useI18n } from '../i18n/context.js';
 import { Checker } from './Checker.js';
 
@@ -21,7 +21,9 @@ export function PlayerBar({ match, player, canBearOff, onBearOff }: Props) {
       </svg>
       <div className="player-name">
         <strong>{t.player[player]}</strong>
-        <span data-testid="score">{t.score(n(match.score[player]), n(match.rules.matchTarget))}</span>
+        <span className="score" data-testid="score">
+          <b>{t.matchesWon(n(matchesWon(match)[player]))}</b> <span>{t.score(n(match.score[player]), n(match.rules.matchTarget))}</span>
+        </span>
       </div>
       {game && isMotherPinned(game.board, player) && <span className="mother-badge">{t.motherPinned}</span>}
       <div className="race">

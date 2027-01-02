@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Level } from '@mahbouseh/ai';
-import { type Match, type Player, initialBoard, legalMoves, mustPass, opponentOf, pointsFor } from '@mahbouseh/engine';
+import { type Match, type Player, initialBoard, legalMoves, matchesWon, mustPass, opponentOf, pointsFor, winsWholeMatch } from '@mahbouseh/engine';
 import { NUDGE_REST } from '@mahbouseh/room';
 import { useI18n } from '../i18n/context.js';
 import { rollName } from '../i18n/roll-names.js';
@@ -461,13 +461,11 @@ function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing
   let detail = t.drawDetail;
   if (outcome.kind === 'win') {
     const { winner, winType, resigned } = outcome;
-    // A whole-match win is worth whatever was still missing, so work back from the target.
-    const wholeMatch = winType === 'mother' && match.rules.motherWinValue === 'match';
-    const points = pointsFor(winType, match.rules, 0);
+    const points = pointsFor(winType, match.rules);
     title = match.winner ? t.matchWon(winner) : t.gameWon(winner);
     detail = [
       `${t.winType[winType]}${resigned ? ` ${t.resigned}` : ''}`,
-      wholeMatch ? t.motherValue.match : t.points(points, n(points)),
+      winsWholeMatch(winType, match.rules) ? t.addsMatch : t.points(points, n(points)),
     ].join(' · ');
   }
   return (
@@ -477,18 +475,19 @@ function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing
         {(['white', 'black'] as const).map((player) => (
           <div key={player}>
             <span>{t.player[player]}</span>
-            <b>{n(match.score[player])}</b>
+            <dl>
+              <dt>{t.matches}</dt>
+              <dd>{n(matchesWon(match)[player])}</dd>
+              <dt>{t.pointsTitle}</dt>
+              <dd>{n(match.score[player])}</dd>
+            </dl>
           </div>
         ))}
       </div>
       {teasing && seat && (
         <div className="result-teasing">
           <Bubble said={teasing.said[opponentOf(seat)]} />
-          {teasing.said[seat] ? (
-            <Bubble said={teasing.said[seat]} />
-          ) : (
-            teasing.canSend !== null && <TeaseLines lines={teasing.lines} disabled={!teasing.canSend} onPick={teasing.send} />
-          )}
+          <Bubble said={teasing.said[seat]} />
         </div>
       )}
       {(waiting || goingOn(seat && opponentOf(seat))) && (
@@ -500,6 +499,10 @@ function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing
         <button type="button" className="primary wide" disabled={!table.ready} onClick={table.goOn}>
           {match.winner ? t.rematch : t.nextGame}
         </button>
+      )}
+      {/* Under the button, which has to stay in sight on a short phone. */}
+      {teasing && seat && teasing.canSend !== null && !teasing.said[seat] && (
+        <TeaseLines lines={teasing.lines} disabled={!teasing.canSend} onPick={teasing.send} />
       )}
       {match.winner && (
         <button type="button" className="secondary wide" onClick={table.leave}>

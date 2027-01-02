@@ -142,13 +142,11 @@ function rollForStart(room: Room, player: Player, die: Die): Room {
   return { ...room, opening, match };
 }
 
-/** The next game, or a rematch, begins once both players have asked for it. */
+/** The next game, or the next match, begins once both players have asked for it. */
 function markReady(room: Room, player: Player, game: number): Room {
   const { match } = room;
   if (!match.game?.outcome || game !== match.gameNumber) throw new RuleError('wrong-phase', 'The game is not over');
   const ready = { ...room.ready, [player]: true };
   if (!ready.white || !ready.black) return { ...room, ready };
-  return match.winner
-    ? { ...room, ready: NOBODY, opening: NOT_ROLLED, match: createMatch(match.rules) }
-    : { ...room, ready: NOBODY, match: applyAction(match, { type: 'next-game' }) };
+  return { ...room, ready: NOBODY, match: applyAction(match, { type: 'next-game' }) };
 }

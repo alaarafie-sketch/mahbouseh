@@ -40,6 +40,10 @@ export interface Strings {
   race: string;
   off: string;
   score: (score: string, target: string) => string;
+  matches: string;
+  matchesWon: (count: string) => string;
+  pointsTitle: string;
+  addsMatch: string;
   motherPinned: string;
   menu: string;
   close: string;
@@ -132,7 +136,7 @@ const en: Strings = {
   houseRules: 'House rules',
   matchTarget: 'Play to',
   motherWinValue: 'Pinning the mother is worth',
-  motherValue: { mars: '2 points', match: 'The whole match' },
+  motherValue: { mars: '2 points', match: 'A whole match' },
   atRisk: 'If your own mother is still at risk',
   atRiskHelp: 'When you pin the mother before your last checker has left its start.',
   atRiskValue: { 'play-on': 'Play on', 'win-immediately': 'Win at once' },
@@ -154,6 +158,10 @@ const en: Strings = {
   race: 'Race',
   off: 'Off',
   score: (score, target) => `${score} of ${target}`,
+  matches: 'Matches',
+  matchesWon: (count) => `Matches ${count}`,
+  pointsTitle: 'Points',
+  addsMatch: 'Adds a whole match',
   motherPinned: 'Mother pinned',
   menu: 'Menu',
   close: 'Close',
@@ -171,7 +179,7 @@ const en: Strings = {
   resigned: 'by resignation',
   points: (n, text) => (n === 1 ? '1 point' : `${text} points`),
   nextGame: 'Next game',
-  rematch: 'Rematch',
+  rematch: 'Next match',
   changeRules: 'Change rules',
   viewBoard: 'See the board',
   showResult: 'Show result',
@@ -266,6 +274,10 @@ const ar: Strings = {
   race: 'المسافة',
   off: 'خرج',
   score: (score, target) => `${score} من ${target}`,
+  matches: 'برتيات',
+  matchesWon: (count) => `برتيات ${count}`,
+  pointsTitle: 'النقاط',
+  addsMatch: 'تزيد برتية كاملة',
   motherPinned: 'الأم محبوسة',
   menu: 'القائمة',
   close: 'إغلاق',
@@ -283,7 +295,7 @@ const ar: Strings = {
   resigned: 'بالانسحاب',
   points: (n, text) => (n === 1 ? 'نقطة واحدة' : n === 2 ? 'نقطتان' : `${text} نقاط`),
   nextGame: 'اللعبة التالية',
-  rematch: 'برتية ثانية',
+  rematch: 'البرتية التالية',
   changeRules: 'غيّر القوانين',
   viewBoard: 'انظر إلى الطاولة',
   showResult: 'أظهر النتيجة',

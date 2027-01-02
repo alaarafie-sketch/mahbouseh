@@ -78,9 +78,9 @@ const en: HelpText = {
     rows: [
       ['Normal win', '1 point'],
       ['Mars: the loser has taken nothing off', '2 points'],
-      ['Pinning the mother', '2 points or the whole match'],
+      ['Pinning the mother', 'A whole match or 2 points'],
     ],
-    note: 'The house rules set how many points win the match, what the mother is worth, and whether pinning it wins at once even with your own checkers still on your start. Resigning counts as a loss of the same kind.',
+    note: 'The score shows the matches each player has won, and the points in the match being played. When a match ends, the next one starts from zero and the winner goes first. A mother worth a whole match adds one to the winner, and the points stay as they were. The house rules set how many points win the match, what the mother is worth, and whether pinning it wins at once even with your own checkers still on your start. Resigning counts as a loss of the same kind.',
   },
   touch: {
     title: 'On the screen',
@@ -158,9 +158,9 @@ const ar: HelpText = {
     rows: [
       ['فوز عادي', 'نقطة واحدة'],
       ['مارس: لم يُخرج الخاسر أي حجر', 'نقطتان'],
-      ['حبس الأم', 'نقطتان أو البرتية كاملة'],
+      ['حبس الأم', 'برتية كاملة أو نقطتان'],
     ],
-    note: 'تحدد قوانين اللعب عدد نقاط البرتية، وقيمة حبس الأم، وهل يكون حبسها فوزاً فورياً حتى لو بقيت لك أحجار في نقطة بدايتك. والانسحاب يُحسب خسارة من النوع نفسه.',
+    note: 'تُظهر النتيجة عدد البرتيات التي فاز بها كل لاعب، ونقاط البرتية الحالية. عند انتهاء البرتية تبدأ التالية من الصفر، ويبدأ الفائز. وعندما يساوي حبس الأم برتية كاملة، تُضاف برتية للفائز وتبقى النقاط كما هي. تحدد قوانين اللعب عدد نقاط البرتية، وقيمة حبس الأم، وهل يكون حبسها فوزاً فورياً حتى لو بقيت لك أحجار في نقطة بدايتك. والانسحاب يُحسب خسارة من النوع نفسه.',
   },
   touch: {
     title: 'على الشاشة',
