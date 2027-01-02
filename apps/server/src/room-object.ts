@@ -10,6 +10,7 @@ import {
   PING,
   PONG,
   SILENCE_LIMIT,
+  TEASE_REST,
   applyIntent,
   createRoom,
   freeSeat,
@@ -19,7 +20,9 @@ import {
   readClientMessage,
   readName,
   seatOf,
+  setTeasing,
   viewFor,
+  wantsTeasing,
 } from '@mahbouseh/room';
 import { rollDie } from './random.js';
 
@@ -32,6 +35,8 @@ interface Attachment {
   readonly since: number;
   /** When this player last reminded the other. */
   readonly nudged?: number;
+  /** When this player last teased the other. */
+  readonly teased?: number;
   /** Set when the connection ends, because it can still be listed for a moment. */
   readonly closed?: boolean;
 }
@@ -91,6 +96,11 @@ export class RoomObject extends DurableObject<Env> {
     if (message.type === 'presence') return send(socket, { type: 'presence', online: this.online() });
 
     if (message.type === 'nudge') return this.nudge(socket, player, this.stored.room);
+    if (message.type === 'tease') return this.tease(socket, player, this.stored.room, message.line);
+    if (message.type === 'teasing') {
+      this.save(setTeasing(this.stored.room, player, message.on));
+      return this.tellEveryone(socket, 0);
+    }
 
     try {
       this.save(applyIntent(this.stored.room, player, message.intent, rollDie));
@@ -149,8 +159,21 @@ export class RoomObject extends DurableObject<Env> {
     if (Date.now() - (attachment.nudged ?? 0) < NUDGE_REST * 0.8) return;
     if (!isWaitingFor(room, opponentOf(player))) return;
     attach(socket, { ...attachment, nudged: Date.now() });
+    this.tellOpponent(player, { type: 'nudge' });
+  }
+
+  /** Passes a teasing line on, one at a time, and only between two players who both want it. */
+  private tease(socket: WebSocket, player: Player, room: Room, line: string): void {
+    const attachment = attachmentOf(socket);
+    if (Date.now() - (attachment.teased ?? 0) < TEASE_REST * 0.8) return;
+    if (!wantsTeasing(room, 'white') || !wantsTeasing(room, 'black')) return;
+    attach(socket, { ...attachment, teased: Date.now() });
+    this.tellOpponent(player, { type: 'tease', line });
+  }
+
+  private tellOpponent(player: Player, message: ServerMessage): void {
     for (const other of this.ctx.getWebSockets()) {
-      if (attachmentOf(other).player === opponentOf(player)) send(other, { type: 'nudge' });
+      if (attachmentOf(other).player === opponentOf(player)) send(other, message);
     }
   }
 

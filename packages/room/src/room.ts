@@ -30,6 +30,8 @@ export interface Room {
   readonly match: Match;
   readonly opening: RoomView['opening'];
   readonly ready: RoomView['ready'];
+  /** Who has turned teasing off. Missing from rooms made before there was teasing. */
+  readonly quiet?: Readonly<Record<Player, boolean>>;
 }
 
 const NOBODY = { white: false, black: false } as const;
@@ -74,6 +76,14 @@ export const viewFor = (room: Room, you: Player, online: RoomView['online']): Ro
   match: room.match,
   opening: room.opening,
   ready: room.ready,
+  teasing: { white: wantsTeasing(room, 'white'), black: wantsTeasing(room, 'black') },
+});
+
+export const wantsTeasing = (room: Room, player: Player): boolean => !room.quiet?.[player];
+
+export const setTeasing = (room: Room, player: Player, on: boolean): Room => ({
+  ...room,
+  quiet: { ...NOBODY, ...room.quiet, [player]: !on },
 });
 
 /**

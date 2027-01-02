@@ -33,6 +33,8 @@ export interface Preferences {
   nickname: string;
   sound: boolean;
   vibration: boolean;
+  /** Teasing lines, from the computer and from friends. */
+  teasing: boolean;
 }
 
 const SESSION = 'session-v2';
@@ -84,6 +86,7 @@ export function loadPreferences(): Preferences {
     nickname: readName(saved.nickname) ?? '',
     sound: saved.sound !== false,
     vibration: saved.vibration !== false,
+    teasing: saved.teasing !== false,
   };
 }
 export const savePreferences = (preferences: Preferences): void => save(PREFERENCES, preferences);

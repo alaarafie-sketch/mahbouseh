@@ -19,6 +19,11 @@ export const SILENCE_LIMIT = 40_000;
 /** How soon a player may remind the other one again. */
 export const NUDGE_REST = 10_000;
 
+/** How long a teasing line stays on the screen. Each player can have one there at a time. */
+export const TEASE_REST = 5_000;
+/** Which ready-made line, never its words: players cannot send text of their own. */
+const TEASE_PATTERN = /^[a-z]+(-[a-z]+)*-\d{1,2}$/;
+
 /** What a player wants to do. Dice are never part of it: the server rolls them. */
 export type Intent =
   | { readonly type: 'roll' }
@@ -37,6 +42,10 @@ export type ClientMessage =
   | { readonly type: 'intent'; readonly id: number; readonly intent: Intent }
   /** Reminds the other player that it is their turn. */
   | { readonly type: 'nudge' }
+  /** Shows the other player one of the ready-made teasing lines. */
+  | { readonly type: 'tease'; readonly line: string }
+  /** Whether this player wants teasing at all. */
+  | { readonly type: 'teasing'; readonly on: boolean }
   /** Asks who is connected. */
   | { readonly type: 'presence' };
 
@@ -51,6 +60,8 @@ export interface RoomView {
   /** Dice rolled so far to decide who starts. */
   readonly opening: Readonly<Record<Player, Die | null>>;
   readonly ready: Readonly<Record<Player, boolean>>;
+  /** Who wants teasing. Missing from a server older than the game on this device. */
+  readonly teasing?: Readonly<Record<Player, boolean>>;
 }
 
 /** 'elsewhere': the same player has opened the room in another tab. */
@@ -63,6 +74,7 @@ export type ServerMessage =
   | { readonly type: 'presence'; readonly online: RoomView['online'] }
   /** The other player is waiting for you. */
   | { readonly type: 'nudge' }
+  | { readonly type: 'tease'; readonly line: string }
   | { readonly type: 'refused'; readonly reason: Refusal };
 
 /** What anyone with the link may see before joining. */
@@ -128,6 +140,10 @@ export function readClientMessage(text: unknown): ClientMessage | null {
     case 'presence':
     case 'nudge':
       return { type: value.type };
+    case 'tease':
+      return typeof value.line === 'string' && TEASE_PATTERN.test(value.line) && value.line.length <= 20 ? { type: 'tease', line: value.line } : null;
+    case 'teasing':
+      return typeof value.on === 'boolean' ? { type: 'teasing', on: value.on } : null;
     case 'intent': {
       const intent = readIntent(value.intent);
       return intent && isCount(value.id) ? { type: 'intent', id: value.id, intent } : null;

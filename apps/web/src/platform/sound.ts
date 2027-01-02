@@ -2,7 +2,7 @@
  * The sounds of the game. Dice and checkers are recordings of a real table, in ../sounds, with
  * several takes of each. The rest are plucked tones made on the spot.
  */
-export const SOUNDS = ['dice', 'die', 'move', 'pair', 'pin', 'off', 'turn', 'nudge', 'win', 'lose'] as const;
+export const SOUNDS = ['dice', 'die', 'move', 'pair', 'pin', 'off', 'turn', 'nudge', 'tease', 'win', 'lose'] as const;
 export type Sound = (typeof SOUNDS)[number];
 
 /** Addresses of the recordings, named after the sound and the take, such as dice-1.mp3. */
@@ -71,6 +71,12 @@ export function writeSound(audio: BaseAudioContext, sound: Sound, at: number): v
       for (const time of [0, 0.16, 0.32]) knock(at + time, 700, 0.75);
       pluck(at + 0.52, 587.33, 0.24);
       pluck(at + 0.66, 440, 0.24);
+      break;
+    case 'tease':
+      // A cheeky little hop.
+      pluck(at, 587.33, 0.14);
+      pluck(at + 0.09, 880, 0.14);
+      pluck(at + 0.2, 739.99, 0.12);
       break;
     case 'win':
       // Up the Hijaz scale from D.

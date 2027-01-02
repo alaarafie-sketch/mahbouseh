@@ -8,8 +8,10 @@ import { destinationsFrom } from '../lib/destinations.js';
 import { announce, happeningBetween } from '../lib/events.js';
 import { useSettings } from '../lib/settings.js';
 import { type Table, latestTravel } from '../lib/table.js';
+import { useMedia } from '../lib/use-media.js';
 import { useReplay } from '../lib/use-replay.js';
 import { useComputer } from '../lib/use-local-table.js';
+import { type Teasing, useTeasing } from '../lib/use-teasing.js';
 import { Board, type Travel } from './Board.js';
 import { CAN_VIBRATE } from '../platform/vibration.js';
 import { DieFace, TurnDice } from './Dice.js';
@@ -17,6 +19,7 @@ import { HowToPlay } from './HowToPlay.js';
 import { PlayerBar } from './PlayerBar.js';
 import { RulesSummary } from './RulesSummary.js';
 import { Sheet } from './Sheet.js';
+import { Bubble, TeaseLines } from './Tease.js';
 
 interface Props {
   table: Table;
@@ -25,7 +28,7 @@ interface Props {
   onSwitchLanguage: () => void;
 }
 
-type Panel = 'menu' | 'help' | 'resign' | 'leave' | null;
+type Panel = 'menu' | 'tease' | 'help' | 'resign' | 'leave' | null;
 
 const PASS_DELAY = 2400;
 /** Online, the other device passes for a player whose own device has gone quiet. */
@@ -35,6 +38,8 @@ const RESULT_DELAY = 900;
 const LANDING = 0.26;
 /** The opponent gets this long before they can be reminded. */
 const PATIENCE = 5000;
+/** Tall enough for a row of its own for teasing, with the board still at least as high as it is wide. */
+const ROOM_TO_TALK = '(max-aspect-ratio: 21/40), (min-aspect-ratio: 1/1) and (min-height: 600px)';
 const START_BOARD = initialBoard();
 
 export function GameScreen(props: Props) {
@@ -115,6 +120,13 @@ export function GameScreen(props: Props) {
   }, [nudges]);
   // It stays until this player does something, so it is still there when they pick the phone up.
   const nudged = nudgedIn === match;
+  const teasing = useTeasing(table, panel !== null && panel !== 'tease', patient && opponentTurn);
+  const roomToTalk = useMedia(ROOM_TO_TALK);
+  const teaseButton = teasing && teasing.canSend !== null && game && (
+    <button type="button" className="tease-button" disabled={!teasing.canSend} onClick={() => setPanel('tease')}>
+      {t.tease}
+    </button>
+  );
   const nudgeButton = online && (
     <button
       type="button"
@@ -301,11 +313,14 @@ export function GameScreen(props: Props) {
   const notice = trouble ?? (nudged && !opponentTurn ? t.nudged : null);
 
   const bar = (who: typeof player) => (
-    <PlayerBar match={match} player={who} canBearOff={who === player && canBearOff} onBearOff={() => moveTo('off', false)} />
+    <div className={who === viewer ? 'self' : 'opponent'}>
+      <PlayerBar match={match} player={who} canBearOff={who === player && canBearOff} onBearOff={() => moveTo('off', false)} />
+      {teasing && (who === viewer || !roomToTalk) && !(outcome && resultShown) && <Bubble said={teasing.said[who]} />}
+    </div>
   );
 
   return (
-    <main className="game">
+    <main className={`game ${roomToTalk && teasing ? 'talking' : ''}`}>
       <header className="top-line">
         {notice ? (
           <p className="trouble" role="status">
@@ -314,11 +329,20 @@ export function GameScreen(props: Props) {
         ) : (
           <h1>{t.title}</h1>
         )}
-        <button type="button" className="menu-button" onClick={() => setPanel('menu')}>
-          {t.menu}
-        </button>
+        <div className="top-buttons">
+          {!roomToTalk && teaseButton}
+          <button type="button" className="menu-button" onClick={() => setPanel('menu')}>
+            {t.menu}
+          </button>
+        </div>
       </header>
-      <div className="opponent">{bar(opponentOf(viewer))}</div>
+      {bar(opponentOf(viewer))}
+      {roomToTalk && teasing && (
+        <div className="talk">
+          {!(outcome && resultShown) && <Bubble said={teasing.said[opponentOf(viewer)]} />}
+          {teaseButton}
+        </div>
+      )}
       <div className="board-area" key={viewer}>
         <Board
           board={frame?.board ?? game?.board ?? START_BOARD}
@@ -334,7 +358,7 @@ export function GameScreen(props: Props) {
         />
       </div>
       <div className={`control-area ${nudged && !frame ? 'urged' : ''}`}>{controls()}</div>
-      <div className="self">{bar(viewer)}</div>
+      {bar(viewer)}
 
       {panel === 'menu' && (
         <Sheet title={t.menu} onClose={() => setPanel(null)}>
@@ -354,6 +378,15 @@ export function GameScreen(props: Props) {
               <span>{t.vibration}</span>
             </label>
           )}
+          {seat !== null && (!online || online.teasing) && (
+            <label className="switch">
+              <input type="checkbox" name="teasing" checked={preferences.teasing} onChange={(event) => prefer({ teasing: event.target.checked })} />
+              <span>
+                {t.tease}
+                {teasing?.canSend === null && <small>{t.teaseOffThere}</small>}
+              </span>
+            </label>
+          )}
           <button type="button" className="secondary wide" onClick={() => setPanel('help')}>
             {t.howToPlay}
           </button>
@@ -370,6 +403,21 @@ export function GameScreen(props: Props) {
             {online ? t.leaveRoom : t.newMatch}
           </button>
           <button type="button" className="primary wide" onClick={() => setPanel(null)}>
+            {t.close}
+          </button>
+        </Sheet>
+      )}
+      {panel === 'tease' && teasing && (
+        <Sheet title={t.tease} onClose={() => setPanel(null)}>
+          <TeaseLines
+            lines={teasing.lines}
+            disabled={!teasing.canSend}
+            onPick={(line) => {
+              teasing.send(line);
+              setPanel(null);
+            }}
+          />
+          <button type="button" className="secondary wide" onClick={() => setPanel(null)}>
             {t.close}
           </button>
         </Sheet>
@@ -404,7 +452,7 @@ export function GameScreen(props: Props) {
           </button>
         </Sheet>
       )}
-      {outcome && resultShown && panel === null && <Result table={table} nudgeButton={nudgeButton} onHide={() => setResultShown(false)} />}
+      {outcome && resultShown && panel === null && <Result table={table} teasing={teasing} nudgeButton={nudgeButton} onHide={() => setResultShown(false)} />}
     </main>
   );
 }
@@ -415,7 +463,7 @@ const isUntouched = ({ game }: Match): boolean =>
 const isStart = (board: typeof START_BOARD): boolean =>
   board.points[0]!.count === 15 && board.points[23]!.count === 15;
 
-function Result({ table, nudgeButton, onHide }: { table: Table; nudgeButton: ReactNode; onHide: () => void }) {
+function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing: Teasing | null; nudgeButton: ReactNode; onHide: () => void }) {
   const { t, n } = useI18n();
   const { match, seat, online } = table;
   // Online, both players have to ask before play goes on.
@@ -446,6 +494,16 @@ function Result({ table, nudgeButton, onHide }: { table: Table; nudgeButton: Rea
           </div>
         ))}
       </div>
+      {teasing && seat && (
+        <div className="result-teasing">
+          <Bubble said={teasing.said[opponentOf(seat)]} />
+          {teasing.said[seat] ? (
+            <Bubble said={teasing.said[seat]} />
+          ) : (
+            teasing.canSend !== null && <TeaseLines lines={teasing.lines.filter((line) => outcome.kind === 'draw' || !line.startsWith('friendly'))} disabled={!teasing.canSend} onPick={teasing.send} />
+          )}
+        </div>
+      )}
       {(waiting || goingOn(seat && opponentOf(seat))) && (
         <p role="status">{waiting ? t.waitingForOpponent : t.opponentReady}</p>
       )}

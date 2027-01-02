@@ -1,6 +1,6 @@
 /** Plays through the real server with two live connections. */
 import { DEFAULT_HOUSE_RULES, legalMoves, mustPass } from '@mahbouseh/engine';
-import { type Intent, readCode } from '@mahbouseh/room';
+import { type Intent, readClientMessage, readCode } from '@mahbouseh/room';
 import { expect, test } from 'vitest';
 import { Device, HERE, makeRoom, newCode, playUntil, token } from './harness.js';
 
@@ -70,6 +70,28 @@ test('a reminder reaches only the player whose turn it is, and not too often', {
   await white.ask({ type: 'undo' });
   expect([nudges(white), nudges(black)]).toEqual([1, 0]);
   expect(JSON.stringify(white.view)).toBe(before);
+});
+
+test('teasing: one line at a time, no words of their own, and either player can turn it off', { timeout: 30_000 }, async () => {
+  const code = await newCode();
+  const white = await Device.open(code, { token: token('a') });
+  const black = await Device.open(code, { token: token('b'), name: 'Lina' });
+  await white.until(() => white.view?.names.black && black.view);
+  expect(white.view!.teasing).toEqual({ white: true, black: true });
+  const lines = (device: Device) => device.messages.flatMap((message) => (message.type === 'tease' ? [message.line] : []));
+  white.raw('{"type":"tease","line":"pinned-0"}');
+  white.raw('{"type":"tease","line":"pinned-1"}');
+  await black.until(() => lines(black).length);
+  // Turned off by the one being teased: the other one is told, and can no longer tease.
+  white.raw('{"type":"teasing","on":false}');
+  await black.until(() => black.view?.teasing?.white === false);
+  black.raw('{"type":"tease","line":"friendly-0"}');
+  await black.ask({ type: 'undo' });
+  await white.ask({ type: 'undo' });
+  expect([lines(white), lines(black)]).toEqual([[], ['pinned-0']]);
+  for (const line of ['<b>hello</b>', 'you are bad', 'pinned-0'.repeat(9), 5]) {
+    expect(readClientMessage(JSON.stringify({ type: 'tease', line }))).toBeNull();
+  }
 });
 
 test('cheating is refused and changes nothing', { timeout: 30_000 }, async () => {

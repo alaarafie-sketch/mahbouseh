@@ -20,6 +20,8 @@ export interface RoomSnapshot {
   readonly waiting: boolean;
   /** How many times the opponent has reminded this player. */
   readonly nudges: number;
+  /** The last line the opponent teased this player with. A new object each time. */
+  readonly teased: { readonly line: string } | null;
 }
 
 interface Options {
@@ -46,6 +48,7 @@ export class RoomConnection {
   private pending: { id: number; intent: Intent }[] = [];
   private lastId = 0;
   private nudges = 0;
+  private teased: RoomSnapshot['teased'] = null;
   private failures = 0;
   private ended = false;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -68,6 +71,15 @@ export class RoomConnection {
   /** Reminds the opponent that it is their turn. */
   nudge(): void {
     if (this.connected) this.transmit({ type: 'nudge' });
+  }
+
+  tease(line: string): void {
+    if (this.connected) this.transmit({ type: 'tease', line });
+  }
+
+  /** Tells the room whether this player wants teasing. */
+  setTeasing(on: boolean): void {
+    if (this.connected) this.transmit({ type: 'teasing', on });
   }
 
   /** Call when the phone wakes or the network returns: finds out now, not at the next ping. */
@@ -129,6 +141,9 @@ export class RoomConnection {
       case 'nudge':
         this.nudges++;
         break;
+      case 'tease':
+        this.teased = { line: message.line };
+        break;
       case 'refused':
         this.refused = message.reason;
         this.drop();
@@ -164,7 +179,7 @@ export class RoomConnection {
   private report(): void {
     if (this.ended) return;
     const { view, waiting } = withPending(this.confirmed, this.pending.map(({ intent }) => intent));
-    this.options.onChange({ connected: this.connected, refused: this.refused, view, waiting, nudges: this.nudges });
+    this.options.onChange({ connected: this.connected, refused: this.refused, view, waiting, nudges: this.nudges, teased: this.teased });
   }
 }
 

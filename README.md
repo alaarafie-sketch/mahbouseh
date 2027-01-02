@@ -75,6 +75,11 @@ with the rules engine. Devices only send what the player wants to do.
   other device passes for them.
 - After 5 seconds of waiting, a player can press Remind. It plays a sound on the other player's
   device, at most once every 10 seconds, and only if the game is open there.
+- Teasing (تزريك): each player can have one ready-made line on the screen at a time. Devices send only
+  which line it is, never text. Either player can turn it off in the menu, and the room then stops it
+  for both. The computer teases too. The lines are in `apps/web/src/i18n/teases.ts`, where each can also
+  have a form for addressing a woman, unused until players have accounts. When each fits is decided in
+  `lib/teasing.ts`.
 - The next game, or a rematch, starts when both players have asked for it.
 - One device can have several matches open, listed on the first screen. Each has its own background
   colour and inlay (four looks, in `Inlay.tsx` and `styles.css`), given out on that device only.
@@ -105,6 +110,7 @@ apps/web/src
   components/            screens, board, checkers, dice
   i18n/strings.ts        all wording, Arabic and English
   i18n/help.ts           the words of the how-to-play page
+  i18n/teases.ts         the teasing lines
   i18n/roll-names.ts     traditional roll names, to be checked
   sounds/                recordings of dice and checkers
   lib/                   board layout, where a checker can go, saving, the connection to a room

@@ -37,6 +37,12 @@ export interface OnlineDetails {
   readonly nudges: number;
   /** Reminds the opponent that it is their turn. */
   readonly nudge: () => void;
+  /** Who wants teasing, or null when the server does not know about it yet. */
+  readonly teasing: Readonly<Record<Player, boolean>> | null;
+  /** The last line from the opponent. A new object each time. */
+  readonly teased: { readonly line: string } | null;
+  readonly tease: (line: string) => void;
+  readonly setTeasing: (on: boolean) => void;
 }
 
 /**

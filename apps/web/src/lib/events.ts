@@ -59,6 +59,7 @@ const BUZZ: Partial<Record<Sound, number | number[]>> = {
   pin: [70, 40, 100, 40, 30],
   turn: [25, 60, 25],
   nudge: [80, 80, 80, 80, 80, 160, 200],
+  tease: [20, 50, 20],
   win: [40, 60, 40, 60, 120],
   lose: 120,
 };

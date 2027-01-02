@@ -6,12 +6,14 @@ import { RoomConnection, type RoomSnapshot } from './room-connection.js';
 import type { SavedSeat } from './seats.js';
 import type { Table } from './table.js';
 
-const CONNECTING: RoomSnapshot = { connected: false, refused: null, view: null, waiting: false, nudges: 0 };
+const CONNECTING: RoomSnapshot = { connected: false, refused: null, view: null, waiting: false, nudges: 0, teased: null };
 
 export interface RoomSession {
   readonly snapshot: RoomSnapshot;
   readonly send: (intent: Intent) => void;
   readonly nudge: () => void;
+  readonly tease: (line: string) => void;
+  readonly setTeasing: (on: boolean) => void;
   /** Connects again after the seat was taken over by another tab. */
   readonly reopen: () => void;
 }
@@ -42,12 +44,14 @@ export function useRoom({ code, token }: SavedSeat, name: string | undefined): R
   }, [code, token, opened]);
   const send = useCallback((intent: Intent) => connection.current?.send(intent), []);
   const nudge = useCallback(() => connection.current?.nudge(), []);
+  const tease = useCallback((line: string) => connection.current?.tease(line), []);
+  const setTeasing = useCallback((on: boolean) => connection.current?.setTeasing(on), []);
   const reopen = useCallback(() => setOpened((count) => count + 1), []);
-  return { snapshot, send, nudge, reopen };
+  return { snapshot, send, nudge, tease, setTeasing, reopen };
 }
 
 /** Turns a joined room into something the game screen can use. */
-export function useOnlineTable({ snapshot, send, nudge }: RoomSession, onLeave: () => void): Table | null {
+export function useOnlineTable({ snapshot, send, nudge, tease, setTeasing }: RoomSession, onLeave: () => void): Table | null {
   return useMemo(() => {
     const { view, connected, waiting } = snapshot;
     if (!view) return null;
@@ -72,7 +76,11 @@ export function useOnlineTable({ snapshot, send, nudge }: RoomSession, onLeave: 
         goingOn: view.ready,
         nudges: snapshot.nudges,
         nudge,
+        teasing: view.teasing ?? null,
+        teased: snapshot.teased,
+        tease,
+        setTeasing,
       },
     };
-  }, [snapshot, send, nudge, onLeave]);
+  }, [snapshot, send, nudge, tease, setTeasing, onLeave]);
 }

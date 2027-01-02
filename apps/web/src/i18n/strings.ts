@@ -110,6 +110,9 @@ export interface Strings {
   nudge: string;
   nudgeSent: string;
   nudged: string;
+  /** The button and the panel for teasing, and why there is no button. */
+  tease: string;
+  teaseOffThere: string;
 }
 
 /** Keeps a name or code in its own reading direction inside a sentence of the other language. */
@@ -216,6 +219,8 @@ const en: Strings = {
   nudge: 'Remind',
   nudgeSent: 'Sent',
   nudged: 'Your friend is waiting for you',
+  tease: 'Teasing',
+  teaseOffThere: 'Your friend has turned teasing off',
   sound: 'Sound',
   vibration: 'Vibration',
   howToPlay: 'How to play',
@@ -326,6 +331,8 @@ const ar: Strings = {
   nudge: 'تذكير',
   nudgeSent: 'أُرسل',
   nudged: 'صديقك بانتظارك',
+  tease: 'تزريك',
+  teaseOffThere: 'صديقك أوقف التزريك',
   sound: 'الصوت',
   vibration: 'الاهتزاز',
   howToPlay: 'طريقة اللعب',
