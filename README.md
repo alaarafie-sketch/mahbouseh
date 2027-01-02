@@ -77,8 +77,9 @@ with the rules engine. Devices only send what the player wants to do.
   device, at most once every 10 seconds, and only if the game is open there.
 - Teasing (تزريك): each player can have one ready-made line on the screen at a time. Devices send only
   which line it is, never text. Either player can turn it off in the menu, and the room then stops it
-  for both. From their own roll until the other one rolls, a player can also boast about any move.
-  The computer teases too. The lines are in `apps/web/src/i18n/teases.ts`, where each can also
+  for both. The lines follow the moment, not how good a move was,
+  which is for the player to judge: after their own move until Done, after the other one's move, when
+  the other one is late, and at the end. The computer teases too. The lines are in `apps/web/src/i18n/teases.ts`, where each can also
   have a form for addressing a woman, unused until players have accounts. When each fits is decided in
   `lib/teasing.ts`.
 - The next game, or a rematch, starts when both players have asked for it.

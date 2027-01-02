@@ -487,7 +487,7 @@ function Result({ table, teasing, nudgeButton, onHide }: { table: Table; teasing
           {teasing.said[seat] ? (
             <Bubble said={teasing.said[seat]} />
           ) : (
-            teasing.canSend !== null && <TeaseLines lines={teasing.lines.filter((line) => outcome.kind === 'draw' || !line.startsWith('friendly'))} disabled={!teasing.canSend} onPick={teasing.send} />
+            teasing.canSend !== null && <TeaseLines lines={teasing.lines} disabled={!teasing.canSend} onPick={teasing.send} />
           )}
         </div>
       )}

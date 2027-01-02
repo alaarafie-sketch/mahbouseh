@@ -5,7 +5,7 @@ import { findLine } from '../i18n/teases.js';
 import { announce } from './events.js';
 import { useSettings } from './settings.js';
 import type { Table } from './table.js';
-import { computerRemark, linesFor, pickLine } from './teasing.js';
+import { LATE_LINES, computerRemark, linesFor, pickLine } from './teasing.js';
 
 /** The computer lets its checkers land before it speaks, and does not speak again at once. */
 const COMPUTER_PAUSE = 900;
@@ -69,20 +69,20 @@ export function useTeasing({ match, seat, online }: Table, paused: boolean, wait
     const was: Match = before.current;
     before.current = match;
     if (!computer || !wanted || paused) return;
-    const speak = (situation: NonNullable<ReturnType<typeof computerRemark>>) => {
-      const line = pickLine(situation, lastSaid.current.line, Math.random);
+    const speak = (lines: readonly string[]) => {
+      const line = pickLine(lines, lastSaid.current.line, Math.random);
       lastSaid.current = { line, at: Date.now() };
       say(computer, line);
     };
     const remark = was === match ? null : computerRemark(was, match, computer, Math.random);
     const rested = Date.now() - lastSaid.current.at > COMPUTER_REST;
     // A remark is still made when the person plays on at once.
-    if (remark && (rested || remark === 'mother' || match.game?.outcome)) {
+    if (remark && (rested || remark.urgent)) {
       clearTimeout(coming.current);
-      coming.current = setTimeout(() => speak(remark), COMPUTER_PAUSE);
+      coming.current = setTimeout(() => speak(remark.lines), COMPUTER_PAUSE);
     }
     if (!match.game || match.game.outcome || match.game.player !== seat) return;
-    const impatient = setTimeout(() => speak('slow'), COMPUTER_PATIENCE);
+    const impatient = setTimeout(() => speak(LATE_LINES), COMPUTER_PATIENCE);
     return () => clearTimeout(impatient);
   }, [match, computer, wanted, paused]);
 

@@ -1,8 +1,8 @@
 import { type Die, type Match, type MatchAction, type Player, DEFAULT_HOUSE_RULES, applyAction, createBoard, createGame, createMatch } from '@mahbouseh/engine';
 import { readClientMessage } from '@mahbouseh/room';
 import { describe, expect, test } from 'vitest';
-import { SITUATIONS, TEASES, findLine, lineId, wordsOf } from '../src/i18n/teases.js';
-import { computerRemark, linesFor, pickLine, situationsFor } from '../src/lib/teasing.js';
+import { SITUATIONS, type Situation, TEASES, findLine, lineId, wordsOf } from '../src/i18n/teases.js';
+import { computerRemark, linesFor, pickLine } from '../src/lib/teasing.js';
 
 const started = applyAction(createMatch(DEFAULT_HOUSE_RULES), { type: 'opening-roll', white: 5, black: 2 });
 const roll = (player: Player, ...dice: [Die, Die]): MatchAction => ({ type: 'roll', player, dice });
@@ -16,74 +16,55 @@ const position = (white: Record<number, number>, black: Record<number, number>, 
 /** Level in the race, apart from what a test changes. */
 const level = () => position({ 24: 9, 13: 4, 8: 2 }, { 1: 9, 12: 4, 20: 1, 17: 1 });
 
-describe('what there is to tease about', () => {
-  test('pinning, from both sides', () => {
-    const after = play(level(), roll('white', 4, 2), move(24, 4));
-    expect(situationsFor(after, 'white')).toEqual(['pinned', 'friendly']);
-    expect(situationsFor(after, 'black')).toEqual(['escaped', 'friendly']);
-    // Still true once the turn is over and the other player is thinking.
-    const over = play(after, move(13, 2), end('white'));
-    expect(situationsFor(over, 'white')).toContain('pinned');
-    expect(situationsFor(play(over, roll('black', 6, 5)), 'white')).toContain('pinned');
+const blacks = (from: number, die: Die): MatchAction => ({ type: 'move', player: 'black', from, die });
+/** The groups offered, in order. */
+const offered = (match: Match, me: Player, late = false) => [...new Set(linesFor(match, me, late).map((line) => line.replace(/-\d+$/, '') as Situation))];
+const words = (match: Match, me: Player) => linesFor(match, me, false).map((line) => findLine(line)!.ar);
+
+describe('what a player can say', () => {
+  const rolled = play(level(), roll('white', 4, 2));
+  const moved = play(rolled, move(24, 4));
+  const done = play(moved, move(13, 2), end('white'));
+
+  test('about their own move: from the move until Done', () => {
+    expect(offered(rolled, 'white')).toEqual(['friendly']);
+    expect(offered(moved, 'white')).toEqual(['my-move', 'friendly']);
+    expect(offered(done, 'white')).toEqual(['friendly']);
   });
 
-  test('the mother comes before an ordinary pin', () => {
-    // With White's own mother still at home the game goes on, otherwise it is won at once.
+  test("about the other one's move: from their move until this player moves", () => {
+    expect(offered(rolled, 'black')).toEqual(['friendly']);
+    for (const match of [moved, done, play(done, roll('black', 2, 1))]) expect(offered(match, 'black')).toEqual(['their-move', 'friendly']);
+    expect(offered(play(done, roll('black', 2, 1), blacks(12, 2)), 'black')).toEqual(['my-move', 'friendly']);
+  });
+
+  test('two lines are only for someone who cannot move', () => {
+    const closed = 'وين رايح؟ كله مسكّر';
+    const stuck = play(position({ 24: 2 }, { 18: 2, 20: 2 }), roll('white', 6, 4));
+    expect(words(stuck, 'black')).toContain(closed);
+    expect(words(play(stuck, end('white')), 'black')).toContain(closed);
+    expect(words(done, 'black')).not.toContain(closed);
+  });
+
+  test('pinning the mother: until Done, or on the result when it wins at once', () => {
     const on = play(position({ 24: 1, 5: 3, 8: 2 }, { 1: 1, 12: 4 }), roll('white', 4, 3), move(5, 4));
     expect(on.game!.outcome).toBeNull();
-    expect(situationsFor(on, 'white')[0]).toBe('mother');
+    expect(offered(on, 'white')).toEqual(['mother', 'my-move', 'friendly']);
+    expect(offered(play(on, move(8, 3), end('white')), 'white')).toEqual(['friendly']);
     const won = play(position({ 5: 3, 8: 2 }, { 1: 1, 12: 4 }), roll('white', 4, 3), move(5, 4));
-    expect(won.game!.outcome).not.toBeNull();
-    expect(situationsFor(won, 'white')).toEqual(['mother', 'won', 'friendly']);
-    expect(situationsFor(won, 'black')).toEqual(['lost', 'friendly']);
+    expect(offered(won, 'white')).toEqual(['mother', 'won', 'friendly']);
   });
 
-  test('dice: a good double, a weak roll, and nothing to play', () => {
-    const double = play(level(), roll('white', 1, 1));
-    expect(situationsFor(double, 'white')).toContain('double');
-    expect(situationsFor(double, 'black')).not.toContain('weak-roll');
-    expect(situationsFor(play(level(), roll('white', 2, 1)), 'black')).toContain('weak-roll');
-    expect(situationsFor(play(level(), roll('white', 6, 1)), 'black')).not.toContain('weak-roll');
-    const stuck = play(position({ 24: 2 }, { 18: 2, 20: 2 }), roll('white', 6, 4));
-    expect(situationsFor(stuck, 'black')).toContain('stuck');
+  test('when the other one is late, and never about being late oneself', () => {
+    expect(offered(done, 'white', true)).toEqual(['late', 'friendly']);
+    expect(offered(done, 'black', true)).toEqual(['their-move', 'friendly']);
   });
 
-  test('being slow only counts for the player whose turn it is', () => {
-    expect(situationsFor(level(), 'black', true)).toContain('slow');
-    expect(situationsFor(level(), 'white', true)).not.toContain('slow');
-  });
-
-  test('winning, losing and being ahead', () => {
+  test('at the end', () => {
     const over = play(level(), { type: 'resign', player: 'white' });
-    expect(situationsFor(over, 'black')).toEqual(['won', 'friendly']);
-    expect(situationsFor(over, 'white')).toEqual(['lost', 'friendly']);
-    expect(situationsFor(position({ 3: 5 }, { 1: 15 }), 'white')).toContain('ahead');
-  });
-
-  test('the lines offered are few, known, and end with the friendly ones', () => {
-    const lines = linesFor(play(level(), roll('white', 4, 2), move(24, 4)), 'white', false);
-    expect(lines).toEqual(['pinned-0', 'pinned-1', 'double-0', 'double-1', 'double-2', 'double-3', 'friendly-0', 'friendly-1', 'friendly-2']);
-    expect(lines.every((id) => findLine(id))).toBe(true);
-  });
-});
-
-describe('before Done', () => {
-  const about = (match: Match, me: Player) => [...new Set(linesFor(match, me, false).map((line) => line.replace(/-\d+$/, '')))];
-  const blacks = (from: number, die: Die): MatchAction => ({ type: 'move', player: 'black', from, die });
-  test('a player can boast about any roll or move of their own, until the other one rolls', () => {
-    const rolled = play(level(), roll('white', 6, 5));
-    const moved = play(rolled, move(24, 6), move(13, 5));
-    for (const match of [rolled, moved, play(moved, end('white'))]) expect(about(match, 'white')).toEqual(['double', 'friendly']);
-    expect(about(moved, 'black')).toEqual(['friendly']);
-    expect(about(play(moved, end('white'), roll('black', 6, 5)), 'white')).toEqual(['friendly']);
-    expect(about(level(), 'white')).toEqual(['friendly']);
-  });
-  test('but not when there was nothing to play', () => {
-    expect(about(play(position({ 24: 2 }, { 18: 2, 20: 2 }), roll('white', 6, 4)), 'white')).not.toContain('double');
-  });
-  test('their own move comes first, and what the other one did before it is still there', () => {
-    const before = play(level(), roll('white', 2, 1), move(13, 2), move(8, 1), end('white'), roll('black', 2, 1), blacks(12, 2), blacks(14, 1), end('black'));
-    expect(about(play(before, roll('white', 5, 5)), 'white').slice(0, 2)).toEqual(['double', 'weak-roll']);
+    expect(offered(over, 'black')).toEqual(['won', 'friendly']);
+    expect(offered(over, 'white')).toEqual(['their-move', 'friendly']);
+    expect(words(over, 'white')).not.toContain('بسيطة!');
   });
 });
 
@@ -98,7 +79,7 @@ describe('the lines', () => {
         expect(line.ar.trim() && line.en.trim()).toBeTruthy();
       });
     }
-    expect(findLine('pinned-99')).toBeNull();
+    expect(findLine('won-99')).toBeNull();
     expect(findLine('nonsense-0')).toBeNull();
   });
 
@@ -115,13 +96,19 @@ describe('the computer', () => {
     const rolled = play(level(), roll('white', 4, 2));
     const pinned = play(rolled, move(24, 4));
     const over = play(pinned, move(13, 2), end('white'));
-    expect(computerRemark(rolled, pinned, 'black', always)).toBeNull();
-    expect(computerRemark(play(pinned, move(13, 2)), over, 'white', always)).toBe('pinned');
-    expect(computerRemark(play(pinned, move(13, 2)), over, 'black', always)).toBe('escaped');
-    expect(computerRemark(play(pinned, move(13, 2)), over, 'black', never)).toBeNull();
-    expect(computerRemark(level(), play(level(), { type: 'resign', player: 'white' }), 'black', never)).toBe('won');
+    const said = (from: Match, to: Match, who: Player, random: () => number) =>
+      computerRemark(from, to, who, random)?.lines.map((line) => findLine(line)!.about ?? line.replace(/-\d+$/, ''))[0] ?? null;
+    expect(said(rolled, pinned, 'black', always)).toBeNull();
+    expect(said(play(pinned, move(13, 2)), over, 'white', always)).toBe('pin');
+    expect(said(play(pinned, move(13, 2)), over, 'black', always)).toBe('good');
+    expect(said(play(pinned, move(13, 2)), over, 'black', never)).toBeNull();
+    const weak = play(level(), roll('white', 2, 1), move(13, 2), move(8, 1));
+    expect(said(weak, play(weak, end('white')), 'black', always)).toBe('bad');
+    const resigned = play(level(), { type: 'resign', player: 'white' });
+    expect(said(level(), resigned, 'black', never)).toBe('won');
+    expect(said(level(), resigned, 'white', never)).toBe('good');
   });
   test('never says the same line twice running', () => {
-    expect(pickLine('pinned', 'pinned-0', always)).toBe('pinned-1');
+    expect(pickLine(['won-0', 'won-1'], 'won-0', always)).toBe('won-1');
   });
 });
